@@ -1,7 +1,6 @@
 import type { AdviceCondition, ChatMessage, RoundConfig, TrialConfig } from '../../../../shared/types'
 import type { ChatRequest, ChatResult } from '../../../../shared/ipc'
 import type { ChatConfig, Options, Persona } from '../../../../shared/options'
-import { getAdvice } from './advice'
 import { buildPrompt, type RoundProgress } from './prompt'
 
 const REPLY_TIMEOUT_MS = 12_000 // the longest a participant waits on "..."
@@ -28,12 +27,10 @@ export type ReplyInput = {
   prompts: Options['prompts']                 // the templates from Options/
 }
 
-// The advice depends only on the round's settings, not on the cards turned so far, so it can't
-// go out of date while waiting. Whether the participant is still in the round when the reply
-// arrives is useChat's job
+// The advice itself is prose in situation.md; only the condition is recorded with the reply.
+// Whether the participant is still in the round when the reply arrives is useChat's job
 export async function requestPartnerReply(deps: ReplyDeps, input: ReplyInput): Promise<ReplyOutcome> {
-  const advice = getAdvice(input.round, input.adviceCondition, input.chat)
-  const request = buildPrompt({ ...input, advice, totalScore: input.totalScoreBefore })
+  const request = buildPrompt({ ...input, totalScore: input.totalScoreBefore })
 
   let result: ChatResult
   try {
@@ -45,7 +42,7 @@ export async function requestPartnerReply(deps: ReplyDeps, input: ReplyInput): P
     return { kind: 'failed', error: (err as Error).message }
   }
 
-  // TODO: checkReply(result.text, advice) once replyCheck.ts exists → { kind: 'failed', ... }
+  // TODO: checkReply(result.text) once replyCheck.ts exists → { kind: 'failed', ... }
   return {
     kind: 'reply',
     message: {
@@ -53,7 +50,7 @@ export async function requestPartnerReply(deps: ReplyDeps, input: ReplyInput): P
       text: result.text,
       sentAt: new Date().toISOString(),
       roundIndex: input.round.roundIndex,
-      advice,
+      advice: { condition: input.adviceCondition },
       source: 'llm'
       // + model, latencyMs, promptVersion: PROMPT_VERSION, tokens once ChatMessage has those fields
     }
@@ -63,15 +60,15 @@ export async function requestPartnerReply(deps: ReplyDeps, input: ReplyInput): P
 // This is the human-partner condition equivalent to the above requestPartnerReply
 // This one handles human replies and the above method handles llm replies
 export function toProctorMessage(
-  text: string, round: RoundConfig, adviceCondition: AdviceCondition, chat: ChatConfig
+  text: string, round: RoundConfig, adviceCondition: AdviceCondition
 ): ChatMessage {
   return {
     sender: 'advice_giver',
     text,
     sentAt: new Date().toISOString(),
     roundIndex: round.roundIndex,
-    // the advice for this round, so messages.csv has the same advice columns as the LLM path
-    advice: getAdvice(round, adviceCondition, chat),
+    // the advice condition, so messages.csv has the same advice column as the LLM path
+    advice: { condition: adviceCondition },
     source: 'student'
   }
 }

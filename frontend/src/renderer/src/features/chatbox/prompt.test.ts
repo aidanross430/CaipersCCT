@@ -17,7 +17,6 @@ const round: RoundConfig = {
 const input: PromptInput = {
   persona: { name: 'Pat', avatar: 'P' },
   perceivedPartner: 'ai',
-  advice: { condition: 'risky', suggestedTotalFlips: 23 },
   round,
   totalScore: 0,
   progress: { cardsTurned: 0, roundScore: 0 },

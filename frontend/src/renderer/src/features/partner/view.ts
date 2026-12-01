@@ -5,7 +5,7 @@ import type { LiveRound, ProctorView, PublicRoundConfig } from '../../../../shar
 export type LiveTask = {
   round: LiveRound | null                         // Task's RoundState fits (it has more fields)
   betweenRounds: boolean
-  upcoming: { round: RoundConfig; advice: Advice } | null
+  upcoming: { round: RoundConfig; advice: Pick<Advice, 'condition'> } | null
   chat: ChatMessage[]                             // this round's messages
 }
 

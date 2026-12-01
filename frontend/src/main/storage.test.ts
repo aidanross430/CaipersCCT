@@ -106,18 +106,18 @@ describe('messages.csv', () => {
     await appendMessage(dir, message('how many?'))
     await appendMessage(dir, {
       ...message("i'd go for about 11", 'advice_giver'),
-      advice: { condition: 'risky', suggestedTotalFlips: 11 },
+      advice: { condition: 'risky' },
       source: 'llm'
     })
     await finishSession(dir)
 
     const rows = csvRows(await readFile(join(dir, 'messages.csv'), 'utf8'))
     expect(rows[0]).toBe(
-      'participantId,roundIndex,sentAt,sender,text,adviceCondition,suggestedTotalFlips,source,error'
+      'participantId,roundIndex,sentAt,sender,text,adviceCondition,source,error'
     )
     expect(rows).toHaveLength(3)
-    expect(rows[1]).toBe('P001,0,2026-10-11T12:00:01.000Z,participant,how many?,,,,')
-    expect(rows[2]).toBe("P001,0,2026-10-11T12:00:01.000Z,advice_giver,i'd go for about 11,risky,11,llm,")
+    expect(rows[1]).toBe('P001,0,2026-10-11T12:00:01.000Z,participant,how many?,,,')
+    expect(rows[2]).toBe("P001,0,2026-10-11T12:00:01.000Z,advice_giver,i'd go for about 11,risky,llm,")
   })
 
   it('quotes participant text containing commas, quotes and line breaks', async () => {
@@ -128,7 +128,7 @@ describe('messages.csv', () => {
 
     const rows = csvRows(await readFile(join(dir, 'messages.csv'), 'utf8'))
     expect(rows).toHaveLength(2)
-    expect(rows[1]).toBe('P001,0,2026-10-11T12:00:01.000Z,participant,"ok, ""really""?\r\nsure",,,,')
+    expect(rows[1]).toBe('P001,0,2026-10-11T12:00:01.000Z,participant,"ok, ""really""?\r\nsure",,,')
   })
 
   it('writes a header-only messages.csv when the participant never chatted', async () => {

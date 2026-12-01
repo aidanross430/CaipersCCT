@@ -144,7 +144,7 @@ export function useChat(options: UseChatOptions,): UseChat {
   useEffect(() => {
     if (actualPartner !== 'student') return
     return window.api.onPartnerMessage((partnerMessage) => {
-      const { round, adviceCondition, chat, saveMessage } = optionsRef.current
+      const { round, adviceCondition, saveMessage } = optionsRef.current
 
       if (partnerMessage.type === 'typing') {
         dispatch({ type: 'PARTNER_TYPING', isTyping: partnerMessage.isTyping })
@@ -165,7 +165,7 @@ export function useChat(options: UseChatOptions,): UseChat {
         })
         return
       }
-      const message = toProctorMessage(partnerMessage.text, round, adviceCondition, chat)
+      const message = toProctorMessage(partnerMessage.text, round, adviceCondition)
       dispatch({ type: 'PARTNER_MESSAGE', message })
       saveMessage(message)
     })

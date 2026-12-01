@@ -35,9 +35,7 @@ export const PROMPT_PLACEHOLDERS = [
   'totalCards',
   'totalScore',
   'cardsTurned',
-  'roundScore',
-  'suggestedTotalFlips',
-  'adviceText'
+  'roundScore'
 ] as const
 export type PromptPlaceholder = (typeof PROMPT_PLACEHOLDERS)[number]
 

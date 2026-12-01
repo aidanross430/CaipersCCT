@@ -94,7 +94,7 @@ export type ChatMessage = {
     text: string                            // The message sent
     sentAt: string
     roundIndex: number                      // the round the chat happened in (chat is open during rounds, advised block only)
-    advice?: Advice                        // The advice provided for this response.
+    advice?: Pick<Advice, 'condition'>     // The advice condition this response was given under
     source?: 'llm' | 'student' | 'fallback'  // Partner messages only: who wrote the text
     error?: string                          // System records only: why the partner couldn't reply
 }
