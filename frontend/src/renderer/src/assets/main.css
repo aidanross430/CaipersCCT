@@ -550,6 +550,19 @@ button {
 .btn-secondary:hover {
   border-color: var(--ink);
 }
+/* Two buttons at the end of the bar: only the first gets margin-left: auto */
+.btn-secondary + .proctor-disconnect {
+  margin-left: 0;
+}
+.proctor-instructions h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 36px 0 12px;
+}
+.proctor-instructions ul {
+  margin: 0 0 28px;
+  padding-left: 22px;
+}
 .proctor-note {
   font-size: 16px;
   color: var(--body);

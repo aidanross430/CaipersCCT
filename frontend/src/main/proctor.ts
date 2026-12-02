@@ -6,8 +6,9 @@
 //   proctor window ──IPC──▶ main (this file) ──ProctorLink──▶ relay ──▶ participant app
 //   (preload/proctor.ts)     owns the link and the token
 //
-// Settings: only relayUrl from Chat.config.json and the key from relay-key.txt. The rest of
-// Options/ isn't read, so a broken prompt file on the proctor machine can't stop it starting.
+// Settings: only relayUrl from Chat.config.json, the key from relay-key.txt, and the proctor's
+// instructions from proctor.md. The rest of Options/ isn't read, so a broken prompt file on the
+// proctor machine can't stop it starting.
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { constants } from 'fs'
 import { copyFile, readFile } from 'fs/promises'
@@ -35,8 +36,10 @@ export async function startProctor({
 }: ProctorStartOptions): Promise<void> {
   // 1. Settings. Problems get the same dialog as the participant app's options
   let relay: RelaySettings
+  let instructions: string
   try {
     relay = await readRelaySettings(optionsDir, defaultsDir)
+    instructions = await readInstructions(optionsDir, defaultsDir)
   } catch (err) {
     const details =
       err instanceof OptionsError
@@ -64,7 +67,7 @@ export async function startProctor({
   }
 
   // 3. IPC
-  ipcMain.handle(PROCTOR_IPC.snapshot, (): ProctorSnapshot => ({ state, view }))
+  ipcMain.handle(PROCTOR_IPC.snapshot, (): ProctorSnapshot => ({ state, view, instructions }))
 
   // Returns null when connecting has started, otherwise why the code was refused. Returned rather
   // than thrown: Electron wraps a thrown error's message in "Error invoking remote method ...",
@@ -219,6 +222,25 @@ async function readRelaySettings(optionsDir: string, defaultsDir: string): Promi
 
   if (problems.length > 0 || !token) throw new OptionsError(problems)
   return { url, token }
+}
+
+// proctor.md: the proctor's copy of the advice the AI partner gets (situation.md, rules.md).
+// Restored from the bundled defaults if missing, like the other Options/ files
+const PROCTOR_INSTRUCTIONS_FILE = 'proctor.md'
+
+async function readInstructions(optionsDir: string, defaultsDir: string): Promise<string> {
+  const file = PROCTOR_INSTRUCTIONS_FILE
+  await copyIfMissing(join(defaultsDir, file), join(optionsDir, file))
+  let text: string
+  try {
+    text = await readFile(join(optionsDir, file), 'utf8')
+  } catch (err) {
+    throw new OptionsError([`${file}: couldn't be read (${(err as Error).message})`])
+  }
+  if (text.replace(/<!--[\s\S]*?-->/g, '').trim() === '') {
+    throw new OptionsError([`${file}: is empty. Write the proctor's instructions in it`])
+  }
+  return text
 }
 
 async function copyIfMissing(from: string, to: string): Promise<void> {

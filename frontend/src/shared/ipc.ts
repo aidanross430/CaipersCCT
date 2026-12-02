@@ -77,7 +77,8 @@ export type ProctorState =
     | { connection: 'idle'; problem: string | null }
     | { connection: 'joined'; code: string; status: PartnerStatus }
 
-export type ProctorSnapshot = { state: ProctorState; view: ProctorView | null }
+// instructions: proctor.md as written (comments and all); the window formats it
+export type ProctorSnapshot = { state: ProctorState; view: ProctorView | null; instructions: string }
 
 export type ProctorApi = {
     connect: (code: string) => Promise<string | null>  // null: connecting; otherwise why the code was refused
