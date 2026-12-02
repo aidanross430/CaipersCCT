@@ -36,6 +36,13 @@ export const ROOM_CODE_LENGTH = 6
 // else is wrong (e.g. a relay bug answering 'room-taken' to everything)
 export const MAX_ROOM_CODE_ATTEMPTS = 5
 
+// The lab's one room
+//   The lab runs a single session at a time, so both apps join this fixed room instead of the
+//   participant making a code for the proctor to type: the proctor client connects on its own.
+//   Must pass isRoomCode (ROOM_CODE_ALPHABET has no 0/O, 1/I/L). Only one participant app may be
+//   using the relay at once: a second one would take the room over (see relayClient.ts)
+export const LAB_ROOM = 'CAPERS'
+
 // Room claim
 //   A random secret the participant app makes alongside each room code and sends in every
 //   participant hello. It's how the relay tells "the same participant reconnecting after a drop"

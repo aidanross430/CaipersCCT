@@ -18,7 +18,7 @@ import { PROCTOR_IPC, type ProctorSnapshot, type ProctorState } from '../shared/
 import { CONFIG_FILES } from '../shared/options'
 import type { ProctorLink } from '../shared/partner/link'
 import type { ProctorView } from '../shared/partner/protocol'
-import { ROOM_CODE_LENGTH, isRoomCode, relayUrlProblem } from '../shared/partner/relay'
+import { LAB_ROOM, ROOM_CODE_LENGTH, isRoomCode, relayUrlProblem } from '../shared/partner/relay'
 import { parseToParticipant } from '../shared/partner/validate'
 import { OptionsError } from './options'
 import { createProctorRelayLink } from './partner/relayClient'
@@ -75,8 +75,13 @@ export async function startProctor({
     if (!isRoomCode(code)) {
       return `That isn't a session code. It's ${ROOM_CODE_LENGTH} letters and numbers, shown on the participant's Welcome page`
     }
+    connectTo(code)
+    return null
+  })
 
-    // Typing a new code switches rooms. close() ends the old link quietly (no onEnded)
+  // Joins a room: LAB_ROOM at startup and on Reconnect, which is the only room the lab uses
+  function connectTo(code: string): void {
+    // A new code switches rooms. close() ends the old link quietly (no onEnded)
     link?.close()
     view = null
 
@@ -85,7 +90,7 @@ export async function startProctor({
       token: relay.token,
       room: code,
       onProblem: (problem) => console.warn('[proctor]', problem),
-      // Gave up for good (rejected, wrong key, relay version): back to code entry with the reason
+      // Gave up for good (rejected, wrong key, relay version): to the Reconnect screen with the reason
       onEnded: (reason) => {
         if (link !== current) return
         link = null
@@ -110,8 +115,7 @@ export async function startProctor({
       view = message.view
       push(PROCTOR_IPC.view, view)
     })
-    return null
-  })
+  }
 
   ipcMain.on(PROCTOR_IPC.disconnect, () => {
     link?.close()
@@ -136,6 +140,10 @@ export async function startProctor({
   })
 
   app.on('before-quit', () => link?.close())
+
+  // One session at a time: join the lab's room straight away, no code to type. If the
+  // participant app isn't open yet, the link keeps retrying until it is
+  connectTo(LAB_ROOM)
 
   // 4. The window
   createProctorWindow()

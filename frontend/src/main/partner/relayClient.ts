@@ -10,14 +10,14 @@
 //   participant link ──┐                          ┌── proctor link
 //                      ├─ transport ── relay ── transport ─┤
 //   (pairing: answers) ┘   (hello, reconnect)     └ (pairing: asks)
+import { createHash } from 'crypto'
 import { WebSocket } from 'ws'
 import { HEARTBEAT_INTERVAL_MS, MISSED_HEARTBEATS_BEFORE_DISCONNECT, type ParticipantLink,
   type PartnerStatus, type ProctorLink } from '../../shared/partner/link'
 import { PROTOCOL_VERSION, type ProctorView, type ToParticipant, type ToProctor } from '../../shared/partner/protocol'
-import { MAX_FRAME_BYTES, MAX_ROOM_CODE_ATTEMPTS, RELAY_VERSION, parseFromRelay,
+import { LAB_ROOM, MAX_FRAME_BYTES, RELAY_VERSION, parseFromRelay,
   type RefusedReason, type ToRelay } from '../../shared/partner/relay'
 import { parseToParticipant, parseToProctor } from '../../shared/partner/validate'
-import { generateClaim, generateRoomCode } from './roomCode'
 
 
 export type RelayClientOptions = {
@@ -43,8 +43,8 @@ export type TransportState =
 
 export type TransportOptions = RelayClientOptions &
   (
-    | { role: 'participant' }          // makes its own room code and claim (roomCode.ts)
-    | { role: 'proctor'; room: string } // the code the proctor typed
+    | { role: 'participant' }          // always opens LAB_ROOM, with labClaim(token)
+    | { role: 'proctor'; room: string } // LAB_ROOM (main/proctor.ts)
   )
 
 export type RelayTransport = {
@@ -67,9 +67,11 @@ export function createRelayTransport(options: TransportOptions): RelayTransport 
     backoffMs = RECONNECT_BACKOFF_MS, heartbeatMs = HEARTBEAT_INTERVAL_MS
   } = options
 
-  // keep at parent level so reconnect reclaims the same room
-  let room = options.role === 'participant' ? generateRoomCode() : options.room
-  let claim = options.role === 'participant' ? generateClaim() : null
+  // The lab's fixed room, and a claim that's the same on every launch, so a participant app
+  // restarted after a crash reclaims the room instead of being refused 'room-taken' for the
+  // relay's grace period
+  const room = options.role === 'participant' ? LAB_ROOM : options.room
+  const claim = options.role === 'participant' ? labClaim(token) : null
 
   const dataListeners = new Set<(payload: string) => void>()
   const peerListeners = new Set<(state: 'joined' | 'left') => void>()
@@ -78,7 +80,6 @@ export function createRelayTransport(options: TransportOptions): RelayTransport 
   let socket: WebSocket | null = null
   let ready = false          // true between 'ready' and this socket closing
   let attempt = 0            // retries since the last 'ready': indexes backoffMs
-  let roomTaken = 0          // room-taken refusals in a row
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let closed = false
 
@@ -138,7 +139,6 @@ export function createRelayTransport(options: TransportOptions): RelayTransport 
         case 'ready':
           ready = true
           attempt = 0
-          roomTaken = 0
           setState({ state: 'ready', room, peerPresent: frame.peerPresent })
           return null
         case 'peer':
@@ -155,15 +155,10 @@ export function createRelayTransport(options: TransportOptions): RelayTransport 
     // Handles which retry logic to use when the relay is refusing a frame from this client
     function onRefused(reason: RefusedReason, detail: string): Next {
       onProblem(`The relay refused this app (${reason}): ${detail}`)
-      // Someone else holds this code: new code and claim, try again at once
-      if (reason === 'room-taken' && claim !== null && ++roomTaken < MAX_ROOM_CODE_ATTEMPTS) {
-        room = generateRoomCode()
-        claim = generateClaim()
-        return { then: 'now' }
-      }
       // Might fix itself: the participant comes back, a room frees up
       if (reason === 'no-such-room' || reason === 'server-full') return { then: 'retry', reason: detail }
-      // bad-token, version-mismatch, bad-hello, or room-taken too many times: retrying can't help
+      // bad-token, version-mismatch, bad-hello, or room-taken (LAB_ROOM held under another claim,
+      // e.g. a participant app on a different lab key): retrying can't help
       return { then: 'stop', reason: detail }
     }
 
@@ -200,6 +195,14 @@ export function createRelayTransport(options: TransportOptions): RelayTransport 
   }
 }
 
+
+// The participant's room claim, derived from the lab token so it's the same on every launch and
+// every machine with this key. Any participant app with the key can therefore take over LAB_ROOM,
+// which is fine with one session at a time; the key already keeps everyone else out. Hashed so
+// the token itself never doubles as the claim
+function labClaim(token: string): string {
+  return createHash('sha256').update(`caipers-room-claim:${token}`).digest('hex')
+}
 
 // Same contract as createLanHost: index.ts gets a ParticipantLink and never knows the difference
 export function createParticipantRelayLink(options: RelayClientOptions): ParticipantLink {

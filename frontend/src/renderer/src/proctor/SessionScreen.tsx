@@ -16,7 +16,6 @@ type SessionScreenProps = {
 // Joined a room: a status bar, then what the participant is doing and the chat.
 // Everything shown comes from the participant's ProctorView; nothing is computed here
 export default function SessionScreen({
-  code,
   status,
   view,
   onSend,
@@ -36,9 +35,7 @@ export default function SessionScreen({
   return (
     <main className="trial proctor">
       <header className="proctor-bar">
-        <span className="trial-badge">
-          Session <span className="code">{code}</span>
-        </span>
+        <span className="trial-badge">Session</span>
         <StatusPill status={status} />
         <button className="btn-secondary" type="button" onClick={onDisconnect}>
           Disconnect
@@ -49,7 +46,7 @@ export default function SessionScreen({
         <p className="proctor-note">
           {connected
             ? "Connected. Waiting for the participant's screen..."
-            : 'Waiting for the participant app to connect. Check the code on its Welcome page.'}
+            : 'Waiting for the participant app to connect. Make sure it is open.'}
         </p>
       ) : (
         <>
