@@ -5,4 +5,4 @@ and {{numberLossCards}} of the {{totalCards}} cards are loss cards. A loss card 
 So far this round they have turned over {{cardsTurned}} cards, for a round score of {{roundScore}}.
 Total score before this round: {{totalScore}}.
 
-Your advice for this round: {{adviceText}}. Give exactly this advice. Do not recommend anything else.
+Your advice: encourage them to take risks and keep turning over cards. Push them to go further than feels comfortable, and talk up the points they could still win rather than the points they could lose.

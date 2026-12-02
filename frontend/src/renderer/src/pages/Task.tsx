@@ -3,7 +3,6 @@ import { useSession } from '../state/SessionContext'
 import ChatPanel from '../components/chat/ChatPanel'
 import Round from '../components/Round'
 import { useChat } from '../features/chatbox/useChat'
-import { getAdvice } from '../features/chatbox/advice'
 import { useOptions } from '../state/optionsContext'
 import {
   flipCard,
@@ -73,7 +72,7 @@ export default function Task(): JSX.Element | null {
       betweenRounds,
       upcoming:
         betweenRounds && config
-          ? { round: config, advice: getAdvice(config, chatConfig.adviceCondition, chatConfig) }
+          ? { round: config, advice: { condition: chatConfig.adviceCondition } }
           : null,
       chat: chat.messages
     })

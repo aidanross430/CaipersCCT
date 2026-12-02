@@ -35,9 +35,8 @@ export type LiveRound = {
 //     betweenRounds                          true on the break screen between rounds (no chat there)
 //     round: LiveRound | null                the round being played, or the one that just ended
 //     upcoming: { round info, advice } | null
-//                                            on the break: the next round and the Advice for it,
-//                                            computed participant-side so the proctor page needs
-//                                            no Options/ files
+//                                            on the break: the next round and its advice condition
+//                                            (the advice itself is prose in situation.md)
 //     chat: ChatMessage[]                    this round's messages (the chat is open during a round,
 //                                            advised block only), so a reconnect redraws the chat
 export type ProctorView = {
@@ -48,7 +47,7 @@ export type ProctorView = {
     trialScore: number
     betweenRounds: boolean  // True when the participant is in their between-round state
     round: LiveRound | null // contains the live info displayed during a round
-    upcoming: { round: PublicRoundConfig, advice: Advice } | null // The important thing here is advice, as we want to give the same advice
+    upcoming: { round: PublicRoundConfig, advice: Pick<Advice, 'condition'> } | null // The important thing here is advice, as we want to give the same advice
                                             // that the LLM is told to provide
     chat: ChatMessage[] // The memory-only kept log of chat messages 
 }

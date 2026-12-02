@@ -54,7 +54,7 @@ describe('buildView', () => {
     const view = buildView(session, {
       round,
       betweenRounds: true,
-      upcoming: { round: config, advice: { condition: 'risky', suggestedTotalFlips: 7 } },
+      upcoming: { round: config, advice: { condition: 'risky' } },
       chat: []
     })
     // What actually goes over IPC and the network is the JSON
@@ -63,6 +63,6 @@ describe('buildView', () => {
       expect(json).not.toContain(key)
     }
     expect(view.round?.flips).toHaveLength(1)
-    expect(view.upcoming?.advice.suggestedTotalFlips).toBe(7)
+    expect(view.upcoming?.advice.condition).toBe('risky')
   })
 })

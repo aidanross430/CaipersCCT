@@ -11,16 +11,17 @@ type SessionScreenProps = {
   view: ProctorView | null // null until the participant's first view arrives
   onSend: (message: PartnerMessage) => void
   onDisconnect: () => void
+  onShowInstructions: () => void
 }
 
 // Joined a room: a status bar, then what the participant is doing and the chat.
 // Everything shown comes from the participant's ProctorView; nothing is computed here
 export default function SessionScreen({
-  code,
   status,
   view,
   onSend,
-  onDisconnect
+  onDisconnect,
+  onShowInstructions
 }: SessionScreenProps): JSX.Element {
   const connected = status.state === 'connected'
   // Same rule as the participant's screen: the chat is open during a round in the advised block,
@@ -36,11 +37,12 @@ export default function SessionScreen({
   return (
     <main className="trial proctor">
       <header className="proctor-bar">
-        <span className="trial-badge">
-          Session <span className="code">{code}</span>
-        </span>
+        {/* <span className="trial-badge">Session</span> */}
         <StatusPill status={status} />
-        <button className="btn-secondary" type="button" onClick={onDisconnect}>
+        {/* <button className="btn-secondary" type="button" onClick={onShowInstructions}>
+          Instructions
+        </button> */}
+        <button className="btn-secondary proctor-disconnect" type="button" onClick={onDisconnect}>
           Disconnect
         </button>
       </header>
@@ -49,7 +51,7 @@ export default function SessionScreen({
         <p className="proctor-note">
           {connected
             ? "Connected. Waiting for the participant's screen..."
-            : 'Waiting for the participant app to connect. Check the code on its Welcome page.'}
+            : 'Waiting for the participant app to connect. Make sure it is open.'}
         </p>
       ) : (
         <>

@@ -105,14 +105,14 @@ function buildFlipsCsv(session: SessionFile, rounds: RoundResponse[]): string {
 function buildMessagesCsv(session: SessionFile, messages: ChatMessage[]): string {
     const header = [
         'participantId', 'roundIndex', 'sentAt', 'sender', 'text',
-        'adviceCondition', 'suggestedTotalFlips', 'source', 'error'
+        'adviceCondition', 'source', 'error'
     ]
 
-    // Advice columns and source are only filled for partner messages, and error only for
+    // The advice column and source are only filled for partner messages, and error only for
     // system records of a failed reply; other rows leave them empty
     const rows = messages.map((m) => [
         session.participantId, m.roundIndex, m.sentAt, m.sender, m.text,
-        m.advice?.condition, m.advice?.suggestedTotalFlips, m.source, m.error
+        m.advice?.condition, m.source, m.error
     ])
 
     return toCsv(header, rows)

@@ -198,7 +198,7 @@ describe('validateChatConfig', () => {
 
 describe('validateTemplate', () => {
   it('accepts known placeholders and ignores comments', () => {
-    expect(validateTemplate('<!-- note {{anything}} -->\nRound {{roundNumber}}: {{adviceText}}')).toEqual([])
+    expect(validateTemplate('<!-- note {{anything}} -->\nRound {{roundNumber}}: {{cardsTurned}}')).toEqual([])
   })
 
   it('rejects an unknown placeholder', () => {

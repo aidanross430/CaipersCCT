@@ -1,7 +1,7 @@
 // In charge of constructing the prompt that is given to the AI each time the user
 // sends a message
 
-import type { Advice, ChatMessage, RoundConfig, TrialConfig } from '../../../../shared/types'
+import type { ChatMessage, RoundConfig, TrialConfig } from '../../../../shared/types'
 import type { ChatRequest, ChatTurn } from '../../../../shared/ipc'
 import type { Options, Persona, PromptPlaceholder } from '../../../../shared/options'
 
@@ -21,7 +21,6 @@ export type RoundProgress = {
 export type PromptInput = {
     persona: Persona
     perceivedPartner: TrialConfig['perceivedPartner']  // picks the style template
-    advice: Advice
     round: RoundConfig              // the round being played
     totalScore: number              // total from earlier rounds
     progress: RoundProgress
@@ -30,7 +29,7 @@ export type PromptInput = {
 }
 
 export function buildPrompt(input: PromptInput): ChatRequest {
-    const { persona, perceivedPartner, advice, round, totalScore, progress, history, prompts } = input
+    const { persona, perceivedPartner, round, totalScore, progress, history, prompts } = input
 
     // Only the LLM path builds a prompt, so this is the perceived-partner choice for an LLM
     // partner: sound like a person when participants are told it's a person, like an AI otherwise
@@ -49,9 +48,7 @@ export function buildPrompt(input: PromptInput): ChatRequest {
         totalCards: round.totalCards,
         totalScore: totalScore,
         cardsTurned: progress.cardsTurned,
-        roundScore: progress.roundScore,
-        suggestedTotalFlips: advice.suggestedTotalFlips,
-        adviceText: adviceText(advice)
+        roundScore: progress.roundScore
     }
 
     const system = [style, prompts.rules, prompts.situation]
@@ -74,11 +71,6 @@ function fillTemplate(template: string, values: Record<string, string | number>)
     throw new Error('Prompt template has a malformed placeholder')
   }
   return filled.trim()
-}
-
-// The advice as an instruction to the model
-function adviceText(advice: Advice): string {
-  return `tell them to go for about ${advice.suggestedTotalFlips} cards in total this round`
 }
 
 // Converts the chat history into a format useable by the LLM
