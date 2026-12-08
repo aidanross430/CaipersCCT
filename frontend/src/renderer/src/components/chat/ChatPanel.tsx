@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react'
 import type { ChatMessage } from '../../../../shared/types'
 import type { Persona } from '../../../../shared/options'
+import { messagesLeft, type MessageLimitCount } from '../../../../shared/messageCounts'
+import MessageLimit from './MessageLimit'
 
 type ChatPanelProps = {
   persona: Persona
@@ -8,6 +10,9 @@ type ChatPanelProps = {
   messages: ChatMessage[]
   partnerTyping: boolean
   disabled: boolean // e.g. once the round has ended, since no reply would come
+  // How many messages the participant has sent this round, out of maxMessagesPerRound.participant.
+  // Null when there's no maximum: no counter is shown. Reaching it also disables sending
+  messageLimit: MessageLimitCount | null
   error: string | null // the last reply failed
   onSend: (text: string) => void
 }
@@ -20,10 +25,13 @@ export default function ChatPanel({
   messages,
   partnerTyping,
   error,
-  disabled,
+  disabled: roundClosed,
+  messageLimit,
   onSend
 }: ChatPanelProps): JSX.Element {
   const [draft, setDraft] = useState('')
+  const limitReached = messagesLeft(messageLimit) === 0
+  const disabled = roundClosed || limitReached
 
   // Keep the newest message in view
   const listRef = useRef<HTMLDivElement>(null)
@@ -67,7 +75,13 @@ export default function ChatPanel({
         <input
           className="composer"
           type="text"
-          placeholder={disabled ? 'Chat opens again next round' : 'Type a message...'}
+          placeholder={
+            roundClosed
+              ? 'Chat opens again next round'
+              : limitReached
+                ? 'Message limit reached for this round'
+                : 'Type a message...'
+          }
           aria-label={`Message ${persona.name}`}
           autoComplete="off"
           value={draft}
@@ -78,6 +92,7 @@ export default function ChatPanel({
           Send
         </button>
       </form>
+      <MessageLimit limit={messageLimit} />
     </aside>
   )
 }

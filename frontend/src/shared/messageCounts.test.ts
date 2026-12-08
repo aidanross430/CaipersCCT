@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import type { ChatMessage } from './types'
-import { countMessages, countMessagesByRound, countsFor, minimumMet } from './messageCounts'
+import {
+  countMessages,
+  countMessagesByRound,
+  countsFor,
+  maximumReached,
+  messagesLeft,
+  minimumMet
+} from './messageCounts'
 
 // Builds a message with only the fields that matter for counting
 function msg(sender: ChatMessage['sender'], roundIndex: number): ChatMessage {
@@ -78,5 +85,36 @@ describe('minimumMet', () => {
   it('is always met with no minimum', () => {
     expect(minimumMet({ participant: 0, partner: 0 }, undefined)).toBe(true)
     expect(minimumMet({ participant: 0, partner: 0 }, { participant: 0, partner: 0 })).toBe(true)
+  })
+})
+
+describe('maximumReached', () => {
+  const maximum = { participant: 2, partner: 3 }
+
+  it('is reached once a side has sent its maximum, for that side only', () => {
+    expect(maximumReached({ participant: 1, partner: 3 }, maximum, 'participant')).toBe(false)
+    expect(maximumReached({ participant: 2, partner: 0 }, maximum, 'participant')).toBe(true)
+    expect(maximumReached({ participant: 2, partner: 2 }, maximum, 'partner')).toBe(false)
+    expect(maximumReached({ participant: 0, partner: 3 }, maximum, 'partner')).toBe(true)
+  })
+
+  it('is never reached with no maximum', () => {
+    expect(maximumReached({ participant: 99, partner: 99 }, undefined, 'participant')).toBe(false)
+  })
+
+  it('a maximum of 0 is reached straight away', () => {
+    expect(maximumReached({ participant: 0, partner: 0 }, { participant: 0, partner: 0 }, 'partner')).toBe(true)
+  })
+})
+
+describe('messagesLeft', () => {
+  it('counts down to 0 and never below', () => {
+    expect(messagesLeft({ sent: 2, max: 5 })).toBe(3)
+    expect(messagesLeft({ sent: 5, max: 5 })).toBe(0)
+    expect(messagesLeft({ sent: 7, max: 5 })).toBe(0)
+  })
+
+  it('is null with no maximum', () => {
+    expect(messagesLeft(null)).toBeNull()
   })
 })

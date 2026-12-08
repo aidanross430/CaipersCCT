@@ -75,7 +75,11 @@ export default function Task(): JSX.Element | null {
           ? { round: config, advice: { condition: chatConfig.adviceCondition } }
           : null,
       chat: chat.messages,
-      counts: chat.counts
+      counts: chat.counts,
+      limits: {
+        min: chatConfig.minMessagesPerRound ?? null,
+        max: chatConfig.maxMessagesPerRound ?? null
+      }
     })
   }, [setLiveTask, round, betweenRounds, config, chatConfig, chat.messages, chat.counts])
   // Cleared when the page goes (interlude, complete), so the view doesn't show a stale round
@@ -175,6 +179,11 @@ export default function Task(): JSX.Element | null {
             partnerTyping={chat.partnerTyping}
             error={chat.error}
             disabled={round.roundEnded}
+            messageLimit={
+              chatConfig.maxMessagesPerRound
+                ? { sent: chat.counts.participant, max: chatConfig.maxMessagesPerRound.participant }
+                : null
+            }
             onSend={chat.send}
           />
         )}

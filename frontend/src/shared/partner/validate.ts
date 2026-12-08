@@ -107,11 +107,25 @@ function viewProblem(view: unknown): string | null {
   if (view.upcoming !== null && !isObject(view.upcoming))
     return `view.upcoming must be an object or null (got ${show(view.upcoming)})`
   if (!Array.isArray(view.chat)) return `view.chat must be a list (got ${show(view.chat)})`
-  if (!isObject(view.counts)) return `view.counts must be an object (got ${show(view.counts)})`
+  const countsProblem = messageCountsProblem('view.counts', view.counts)
+  if (countsProblem) return countsProblem
+  if (!isObject(view.limits)) return `view.limits must be an object (got ${show(view.limits)})`
+  for (const bound of ['min', 'max']) {
+    const value = view.limits[bound]
+    if (value === null) continue
+    const problem = messageCountsProblem(`view.limits.${bound}`, value)
+    if (problem) return `${problem}, or null`
+  }
+  return null
+}
+
+// A { participant, partner } of whole numbers, 0 or more
+function messageCountsProblem(name: string, value: unknown): string | null {
+  if (!isObject(value)) return `${name} must be an object (got ${show(value)})`
   for (const key of ['participant', 'partner']) {
-    const count = view.counts[key]
+    const count = value[key]
     if (!isInt(count) || count < 0)
-      return `view.counts.${key} must be a whole number, 0 or more (got ${show(count)})`
+      return `${name}.${key} must be a whole number, 0 or more (got ${show(count)})`
   }
   return null
 }

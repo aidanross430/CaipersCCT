@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react'
 import { MAX_MESSAGE_LENGTH } from '../../../shared/partner/protocol'
 import type { ChatMessage } from '../../../shared/types'
+import { messagesLeft, type MessageLimitCount } from '../../../shared/messageCounts'
+import MessageLimit from '../components/chat/MessageLimit'
 
 type ProctorChatProps = {
   messages: ChatMessage[] // this round's messages, from the view: the participant app is the writer
   open: boolean // during a round in the advised block, until it ends, as for the participant
   connected: boolean // messages are dropped by the link otherwise
+  // The proctor's messages this round, out of maxMessagesPerRound.partner (null: no maximum).
+  // Reaching it disables sending; the participant app enforces it too
+  messageLimit: MessageLimitCount | null
+  // How many more messages the proctor must send before the participant can stop the round
+  // (minMessagesPerRound.partner); 0 when none are needed
+  messagesNeeded: number
   onSend: (text: string) => void
   onTyping: (isTyping: boolean) => void
 }
@@ -21,11 +29,14 @@ export default function ProctorChat({
   messages,
   open,
   connected,
+  messageLimit,
+  messagesNeeded,
   onSend,
   onTyping
 }: ProctorChatProps): JSX.Element {
   const [draft, setDraft] = useState('')
-  const canSend = open && connected
+  const limitReached = messagesLeft(messageLimit) === 0
+  const canSend = open && connected && !limitReached
 
   // Typing signal: on with the first keystroke, off after TYPING_IDLE_MS idle, on send, and
   // whenever the chat closes or this unmounts, so the participant's indicator never sticks
@@ -105,12 +116,26 @@ export default function ProctorChat({
         )}
       </div>
 
+      {/* Only while the participant could still stop: once the round ends the chat closes */}
+      {open && messagesNeeded > 0 && (
+        <p className="message-needed" role="status">
+          You have to send {messagesNeeded === 1 ? 'a message' : `${messagesNeeded} more messages`} before the
+          participant can stop this round.
+        </p>
+      )}
+
       <form className="composer-row" onSubmit={handleSubmit}>
         <input
           className="composer"
           type="text"
           placeholder={
-            !open ? 'Chat is closed right now' : !connected ? 'Not connected' : 'Type a message...'
+            !open
+              ? 'Chat is closed right now'
+              : !connected
+                ? 'Not connected'
+                : limitReached
+                  ? 'Message limit reached for this round'
+                  : 'Type a message...'
           }
           aria-label="Message the participant"
           autoComplete="off"
@@ -127,6 +152,7 @@ export default function ProctorChat({
           Send
         </button>
       </form>
+      <MessageLimit limit={messageLimit} />
     </aside>
   )
 }

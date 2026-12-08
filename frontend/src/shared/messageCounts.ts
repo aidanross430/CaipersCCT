@@ -69,6 +69,24 @@ export function minimumMet(
   )
 }
 
+// Has a side used up its messages for this round? No maximum (undefined) is never reached
+export function maximumReached(
+  counts: MessageCounts,
+  maximum: MessageCounts | undefined,
+  side: keyof MessageCounts
+): boolean {
+  return maximum !== undefined && counts[side] >= maximum[side]
+}
+
+// How many messages one side has sent this round, out of its maximum (maxMessagesPerRound),
+// as the chat boxes show it
+export type MessageLimitCount = { sent: number; max: number }
+
+// Messages still allowed this round; 0 once the maximum is reached. Null: no maximum
+export function messagesLeft(limit: MessageLimitCount | null): number | null {
+  return limit ? Math.max(limit.max - limit.sent, 0) : null
+}
+
 // Reads one round from countMessagesByRound's result, treating a missing round as no messages
 export function countsFor(byRound: Map<number, MessageCounts>, roundIndex: number): MessageCounts {
   return byRound.get(roundIndex) ?? emptyCounts()

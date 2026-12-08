@@ -10,7 +10,7 @@ import type { MessageCounts } from '../messageCounts';
 //   A number bumped whenever the shape of message data changes. This is verified
 //   in the proctor-participent handshake when starting the task to make sure
 //   everything worked.
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 // Character limit on proctor messages to participant
 export const MAX_MESSAGE_LENGTH = 256
@@ -43,6 +43,9 @@ export type LiveRound = {
 //     counts: MessageCounts                  how many messages each side sent this round (zeros
 //                                            while the chat is closed), worked out from the
 //                                            participant app's chat, which is the only writer
+//     limits: { min, max }                   Chat.config.json's minMessagesPerRound and
+//                                            maxMessagesPerRound (null when not set): the proctor
+//                                            page doesn't read that file, so it learns them here
 export type ProctorView = {
     phase: Phase
     block: Block
@@ -55,7 +58,11 @@ export type ProctorView = {
                                             // that the LLM is told to provide
     chat: ChatMessage[] // The memory-only kept log of chat messages 
     counts: MessageCounts // this round's message counts, for monitoring and message limits
+    limits: MessageLimits // the per-round message bounds from Chat.config.json
 }
+
+// The per-round message bounds, as sent to the proctor. null: that bound isn't set
+export type MessageLimits = { min: MessageCounts | null; max: MessageCounts | null }
 
 // ToProctor (participant -> proctor)
 //   | { type: 'welcome' }                    pairing accepted

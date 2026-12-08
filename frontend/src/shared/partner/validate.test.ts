@@ -94,7 +94,8 @@ describe('parseToProctor', () => {
     round: null,
     upcoming: null,
     chat: [],
-    counts: { participant: 2, partner: 1 }
+    counts: { participant: 2, partner: 1 },
+    limits: { min: { participant: 1, partner: 1 }, max: null }
   }
 
   it('accepts welcome, rejected and view messages', () => {
@@ -136,6 +137,17 @@ describe('parseToProctor', () => {
     expect(withCounts({ participant: 1.5, partner: 1 })).toBe(false)
     expect(withCounts({ participant: -1, partner: 1 })).toBe(false)
     expect(withCounts({ participant: 0, partner: 0 })).toBe(true)
+  })
+
+  it('accepts limits that are counts or null, and rejects anything else', () => {
+    const withLimits = (limits: unknown): boolean =>
+      parseToProctor(send({ type: 'view', view: { ...view, limits } })).ok
+    expect(withLimits({ min: null, max: null })).toBe(true)
+    expect(withLimits({ min: null, max: { participant: 5, partner: 5 } })).toBe(true)
+    expect(withLimits(undefined)).toBe(false)
+    expect(withLimits({ min: null })).toBe(false)
+    expect(withLimits({ min: null, max: { participant: 5 } })).toBe(false)
+    expect(withLimits({ min: null, max: { participant: -5, partner: 5 } })).toBe(false)
   })
 
   it('rejects a rejected message without a reason', () => {

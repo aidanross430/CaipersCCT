@@ -89,4 +89,9 @@ export type ChatConfig = {
     // Rounds that end on a loss card or with every gain card turned move on regardless.
     // Missing means no minimum
     minMessagesPerRound?: MessageCounts
+    // The most messages each side may send in a round: once a side reaches it, their Send button
+    // is disabled until the next round. The partner maximum applies to a student partner (an LLM
+    // replies once per participant message, so the participant maximum already caps it).
+    // Missing means no maximum
+    maxMessagesPerRound?: MessageCounts
 }

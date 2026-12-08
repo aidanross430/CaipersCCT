@@ -12,5 +12,6 @@
   "readDelayMs": [600, 1500],
   "typingDelayMs": [900, 1500],
   "relayUrl": "",
-  "minMessagesPerRound": { "participant": 1, "partner": 1 }
+  "minMessagesPerRound": { "participant": 1, "partner": 1 },
+  "maxMessagesPerRound": { "participant": 6, "partner": 6 }
 }

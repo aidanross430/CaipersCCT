@@ -208,6 +208,30 @@ describe('validateChatConfig', () => {
     )
   })
 
+  it('accepts a valid maxMessagesPerRound, alone or with a minimum', () => {
+    const maxMessagesPerRound = { participant: 5, partner: 5 }
+    expect(validateChatConfig({ ...valid, maxMessagesPerRound })).toEqual([])
+    expect(validateChatConfig({ ...valid, maxMessagesPerRound, minMessagesPerRound: { participant: 5, partner: 1 } })).toEqual([])
+  })
+
+  it('rejects a malformed maxMessagesPerRound', () => {
+    expect(validateChatConfig({ ...valid, maxMessagesPerRound: { participant: 'five', partner: 5 } })).toContainEqual(
+      expect.stringContaining('maxMessagesPerRound.participant must be a whole number')
+    )
+    expect(validateChatConfig({ ...valid, maxMessagesPerRound: [5, 5] })).toContainEqual(
+      expect.stringContaining('maxMessagesPerRound must be an object')
+    )
+  })
+
+  it('rejects a maximum below the minimum', () => {
+    const problems = validateChatConfig({
+      ...valid,
+      minMessagesPerRound: { participant: 2, partner: 1 },
+      maxMessagesPerRound: { participant: 1, partner: 1 }
+    })
+    expect(problems).toEqual([expect.stringContaining('maxMessagesPerRound.participant (1) is below minMessagesPerRound.participant (2)')])
+  })
+
   it('rejects delays that are not [min, max] with min <= max', () => {
     expect(validateChatConfig({ ...valid, typingDelayMs: [1500, 900] })).toContainEqual(
       expect.stringContaining('min (1500) is larger than max (900)')

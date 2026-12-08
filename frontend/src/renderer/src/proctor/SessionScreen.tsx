@@ -64,6 +64,12 @@ export default function SessionScreen({
               messages={view.chat}
               open={chatOpen}
               connected={connected}
+              messageLimit={
+                view.limits.max ? { sent: view.counts.partner, max: view.limits.max.partner } : null
+              }
+              messagesNeeded={
+                view.limits.min ? Math.max(view.limits.min.partner - view.counts.partner, 0) : 0
+              }
               onSend={(text) => onSend({ type: 'chat', text })}
               onTyping={(isTyping) => onSend({ type: 'typing', isTyping })}
             />
