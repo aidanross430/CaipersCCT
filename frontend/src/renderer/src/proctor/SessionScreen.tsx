@@ -9,6 +9,7 @@ type SessionScreenProps = {
   code: string
   status: PartnerStatus
   view: ProctorView | null // null until the participant's first view arrives
+  name: string // the name the participant sees, typed on the instructions screen
   onSend: (message: PartnerMessage) => void
   onDisconnect: () => void
   onShowInstructions: () => void
@@ -19,6 +20,7 @@ type SessionScreenProps = {
 export default function SessionScreen({
   status,
   view,
+  name,
   onSend,
   onDisconnect,
   onShowInstructions
@@ -39,6 +41,7 @@ export default function SessionScreen({
       <header className="proctor-bar">
         {/* <span className="trial-badge">Session</span> */}
         <StatusPill status={status} />
+        <span className="status-pill">You appear as {name}</span>
         {/* <button className="btn-secondary" type="button" onClick={onShowInstructions}>
           Instructions
         </button> */}

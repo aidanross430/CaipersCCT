@@ -20,6 +20,7 @@ type SessionContextValue = {
     saveMessage: (message: ChatMessage) => void
     saveError: string | null    // message from the last failed save, or null if none failed
     setLiveTask: (live: LiveTask | null) => void  // Task reports its round, break and chat for the proctor view
+    partnerName: string | null  // the name the proctor typed, or null if none has arrived
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null)
@@ -38,6 +39,25 @@ export function SessionProvider({ children }: {children: ReactNode}) {
     useEffect(() => {
         window.api.publishView(buildView(session, liveTask))
     }, [session, liveTask])
+
+    // The proctor's name. Kept here, not in Task, because the proctor sends it as soon as they
+    // connect, usually while the participant is still on the Welcome page. Asks main once (it
+    // keeps the last one, in case it arrived before this window loaded) and then listens, like
+    // usePartnerStatus. The last one received wins (it's sent again on every reconnection)
+    const [partnerName, setPartnerName] = useState<string | null>(null)
+    useEffect(() => {
+        // A push can land while the ask is still pending; it's newer, so it wins
+        let pushed = false
+        const unsubscribe = window.api.onPartnerMessage((message) => {
+            if (message.type !== 'name') return
+            pushed = true
+            setPartnerName(message.name)
+        })
+        window.api.getPartnerName().then((name) => {
+            if (!pushed && name !== null) setPartnerName(name)
+        })
+        return unsubscribe
+    }, [])
 
     // Action Definitions
     const startSession = async (participantId: string): Promise<void> => {
@@ -95,7 +115,7 @@ export function SessionProvider({ children }: {children: ReactNode}) {
     }
 
     return (
-        <SessionContext.Provider value={{session, startSession, completeRound, finishSession, completeBlock, completeInterlude, saveMessage, saveError, setLiveTask}}>
+        <SessionContext.Provider value={{session, startSession, completeRound, finishSession, completeBlock, completeInterlude, saveMessage, saveError, setLiveTask, partnerName}}>
             {children}
         </SessionContext.Provider>
     )

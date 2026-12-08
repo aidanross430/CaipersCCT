@@ -15,8 +15,15 @@ import {
 // The task page. It owns the state of the round being played, so anything else on the page
 // (the chat panel, later) can read the same round the card grid shows
 export default function Task(): JSX.Element | null {
-  const { session, completeRound, finishSession, completeBlock, saveMessage, setLiveTask } =
-    useSession()
+  const {
+    session,
+    completeRound,
+    finishSession,
+    completeBlock,
+    saveMessage,
+    setLiveTask,
+    partnerName
+  } = useSession()
   const [betweenRounds, setBetweenRounds] = useState(false)
 
   // The current round is the first one without a response
@@ -46,7 +53,13 @@ export default function Task(): JSX.Element | null {
       ? config
       : null
   const { chat: chatConfig, prompts } = useOptions()
-  const persona = chatConfig.personas[session.trialConfig.perceivedPartner]
+  // With a real person as partner, the name they typed replaces the config persona's (its first
+  // letter becomes the avatar). The LLM keeps the config persona, which its prompt also uses
+  const configPersona = chatConfig.personas[session.trialConfig.perceivedPartner]
+  const persona =
+    session.trialConfig.actualPartner === 'student' && partnerName
+      ? { name: partnerName, avatar: partnerName[0].toUpperCase() }
+      : configPersona
   const chat = useChat({
     round: chatRound,
     adviceCondition: chatConfig.adviceCondition,

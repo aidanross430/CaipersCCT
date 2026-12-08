@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseToParticipant, parseToProctor } from './validate'
-import { MAX_MESSAGE_LENGTH, type ProctorView } from './protocol'
+import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, type ProctorView } from './protocol'
 
 // Most tests build a message as an object; the parsers take the JSON text a socket delivers
 const send = (value: unknown): string => JSON.stringify(value)
@@ -80,6 +80,29 @@ describe('parseToParticipant', () => {
   it('rejects a typing message whose isTyping is not a boolean', () => {
     expect(parseToParticipant(send({ type: 'typing', isTyping: 'yes' })).ok).toBe(false)
     expect(parseToParticipant(send({ type: 'typing' })).ok).toBe(false)
+  })
+
+  it('accepts a name and trims it', () => {
+    expect(parseToParticipant(send({ type: 'name', name: '  Sam  ' }))).toEqual({
+      ok: true,
+      message: { type: 'name', name: 'Sam' }
+    })
+  })
+
+  it('rejects a name that is missing, not text, or empty after trimming', () => {
+    expect(parseToParticipant(send({ type: 'name' })).ok).toBe(false)
+    expect(parseToParticipant(send({ type: 'name', name: 42 })).ok).toBe(false)
+    expect(parseToParticipant(send({ type: 'name', name: '   ' })).ok).toBe(false)
+  })
+
+  it('rejects a name longer than MAX_NAME_LENGTH', () => {
+    const atLimit = 'a'.repeat(MAX_NAME_LENGTH)
+    expect(parseToParticipant(send({ type: 'name', name: atLimit })).ok).toBe(true)
+    expect(parseToParticipant(send({ type: 'name', name: atLimit + 'a' })).ok).toBe(false)
+  })
+
+  it('rejects a name message with unknown keys', () => {
+    expect(parseToParticipant(send({ type: 'name', name: 'Sam', avatar: 'S' })).ok).toBe(false)
   })
 })
 

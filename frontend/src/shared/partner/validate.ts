@@ -4,6 +4,7 @@
 import type { Block, Phase } from '../types'
 import {
   MAX_MESSAGE_LENGTH,
+  MAX_NAME_LENGTH,
   type ProctorView,
   type ToParticipant,
   type ToProctor
@@ -52,6 +53,18 @@ export function parseToParticipant(raw: string): ParseResult<ToParticipant> {
       if (typeof msg.isTyping !== 'boolean')
         return fail(`typing isTyping must be true or false (got ${show(msg.isTyping)})`)
       return ok({ type: 'typing', isTyping: msg.isTyping })
+    }
+    case 'name': {
+      const extra = unknownKey(msg, ['type', 'name'])
+      if (extra) return fail(extra)
+      if (typeof msg.name !== 'string') return fail(`name must be text (got ${show(msg.name)})`)
+      // Trimmed for the same reason as chat text: what's checked is what the participant sees
+      const name = msg.name.trim()
+      if (name === '') return fail('name is empty')
+      if (name.length > MAX_NAME_LENGTH) {
+        return fail(`name is ${name.length} characters (limit ${MAX_NAME_LENGTH})`)
+      }
+      return ok({ type: 'name', name })
     }
     default:
       return fail(`unknown message type ${show(msg.type)}`)

@@ -16,7 +16,8 @@ export const IPC = {
     partnerPublish: 'partner:publish',     // renderer -> main: the current ProctorView
     partnerMessage: 'partner:message',     // main -> renderer: chat / typing from the proctor
     partnerStatus: 'partner:status',       // main -> renderer: status changes
-    partnerStatusGet: 'partner:status:get' // renderer asks for the current status once, on load
+    partnerStatusGet: 'partner:status:get', // renderer asks for the current status once, on load
+    partnerNameGet: 'partner:name:get'      // renderer asks for the proctor's last name once, on load
 } as const
 
 // The handshake is handled in main, so the renderer only ever sees these
@@ -50,6 +51,7 @@ export type CctApi = {
     onPartnerMessage: (cb: (message: PartnerMessage) => void) => () => void
     onPartnerStatus: (cb: (status: PartnerStatus) => void) => () => void
     getPartnerStatus: () => Promise<PartnerStatus | null>  // null when there's no human partner this session
+    getPartnerName: () => Promise<string | null>  // the proctor's last name sent, or null if none yet
 }
 
 // ---------------------------------------------------------------------------------------

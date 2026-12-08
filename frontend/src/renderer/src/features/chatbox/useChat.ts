@@ -166,7 +166,9 @@ export function useChat(options: UseChatOptions,): UseChat {
         return
       }
 
-      // partnerMessage.type === 'chat'
+      // The proctor's name isn't chat (not used by the participant app yet)
+      if (partnerMessage.type !== 'chat') return
+
       if (!round) {
         // The chat is closed (the break screen, the solo block, between pages), so the
         // participant would never see this. Save it as a system record (roundIndex -1: it

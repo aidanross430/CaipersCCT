@@ -10,10 +10,13 @@ import type { MessageCounts } from '../messageCounts';
 //   A number bumped whenever the shape of message data changes. This is verified
 //   in the proctor-participent handshake when starting the task to make sure
 //   everything worked.
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 // Character limit on proctor messages to participant
 export const MAX_MESSAGE_LENGTH = 256
+
+// Character limit on the name the proctor types, shown to the participant as their partner's name
+export const MAX_NAME_LENGTH = 24
 
 // A trimmed version of the RoundConfig used only by the proctor view
 export type PublicRoundConfig = Pick<RoundConfig,
@@ -81,7 +84,11 @@ export type ToProctor =
 //                                            ChatMessage (sentAt, roundIndex, advice) and saves it,
 //                                            so the participant machine stays the only writer
 //   | { type: 'typing'; isTyping: boolean }        drives the "is typing..." indicator
+//   | { type: 'name'; name }                 the name the proctor typed, shown to the participant
+//                                            as their partner's. Sent again on every pairing, so
+//                                            the last one received is the current one
 export type ToParticipant =
     | { type: 'handshake'; version: number; code: string }
     | { type: 'chat'; text: string }
     | { type: 'typing'; isTyping: boolean }
+    | { type: 'name'; name: string }

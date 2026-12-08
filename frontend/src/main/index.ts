@@ -275,6 +275,9 @@ app.whenReady().then(async () => {
   }
   // Kept so a renderer that loads after a status change can still ask for it
   let partnerStatus: PartnerStatus | null = null
+  // The proctor's name, kept for the same reason: they send it as soon as they're connected,
+  // which can be before the renderer has loaded and subscribed
+  let partnerName: string | null = null
 
   // Sent to every window: there's only one, but on macOS it can be closed and reopened
   const push = (channel: string, value: unknown): void => {
@@ -285,14 +288,17 @@ app.whenReady().then(async () => {
     push(IPC.partnerStatus, status)
   })
   link?.onMessage((message) => {
-    // The handshake is the link's business; the renderer only sees chat and typing
-    if (message.type !== 'handshake') push(IPC.partnerMessage, message)
+    // The handshake is the link's business; the renderer only sees chat, typing and name
+    if (message.type === 'handshake') return
+    if (message.type === 'name') partnerName = message.name
+    push(IPC.partnerMessage, message)
   })
   ipcMain.on(IPC.partnerPublish, (_event, view: ProctorView) => {
     if (typeof view !== 'object' || view === null) return
     link?.send({ type: 'view', view })
   })
   ipcMain.handle(IPC.partnerStatusGet, () => partnerStatus)
+  ipcMain.handle(IPC.partnerNameGet, () => partnerName)
   app.on('before-quit', () => link?.close())
 
 
