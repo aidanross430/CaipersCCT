@@ -93,7 +93,8 @@ describe('parseToProctor', () => {
     betweenRounds: true,
     round: null,
     upcoming: null,
-    chat: []
+    chat: [],
+    counts: { participant: 2, partner: 1 }
   }
 
   it('accepts welcome, rejected and view messages', () => {
@@ -123,6 +124,18 @@ describe('parseToProctor', () => {
       false
     )
     expect(parseToProctor(send({ type: 'view', view: { ...view, round: 'r1' } })).ok).toBe(false)
+  })
+
+  it('rejects a view whose message counts are missing or not counts', () => {
+    const withCounts = (counts: unknown): boolean =>
+      parseToProctor(send({ type: 'view', view: { ...view, counts } })).ok
+    expect(withCounts(undefined)).toBe(false)
+    expect(withCounts(null)).toBe(false)
+    expect(withCounts({ participant: 2 })).toBe(false)
+    expect(withCounts({ participant: '2', partner: 1 })).toBe(false)
+    expect(withCounts({ participant: 1.5, partner: 1 })).toBe(false)
+    expect(withCounts({ participant: -1, partner: 1 })).toBe(false)
+    expect(withCounts({ participant: 0, partner: 0 })).toBe(true)
   })
 
   it('rejects a rejected message without a reason', () => {

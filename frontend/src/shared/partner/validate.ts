@@ -107,5 +107,11 @@ function viewProblem(view: unknown): string | null {
   if (view.upcoming !== null && !isObject(view.upcoming))
     return `view.upcoming must be an object or null (got ${show(view.upcoming)})`
   if (!Array.isArray(view.chat)) return `view.chat must be a list (got ${show(view.chat)})`
+  if (!isObject(view.counts)) return `view.counts must be an object (got ${show(view.counts)})`
+  for (const key of ['participant', 'partner']) {
+    const count = view.counts[key]
+    if (!isInt(count) || count < 0)
+      return `view.counts.${key} must be a whole number, 0 or more (got ${show(count)})`
+  }
   return null
 }

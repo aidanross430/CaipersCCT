@@ -4,12 +4,13 @@
 // Shared by main, the renderer and the proctor page, so no Node or DOM imports in this file.
 
 import { CardFlip, RoundEndReason, Advice, Phase, Block, RoundConfig, ChatMessage } from '../types';
+import type { MessageCounts } from '../messageCounts';
 
 // PROTOCOL_VERSION
 //   A number bumped whenever the shape of message data changes. This is verified
 //   in the proctor-participent handshake when starting the task to make sure
 //   everything worked.
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 // Character limit on proctor messages to participant
 export const MAX_MESSAGE_LENGTH = 256
@@ -39,6 +40,9 @@ export type LiveRound = {
 //                                            (the advice itself is prose in situation.md)
 //     chat: ChatMessage[]                    this round's messages (the chat is open during a round,
 //                                            advised block only), so a reconnect redraws the chat
+//     counts: MessageCounts                  how many messages each side sent this round (zeros
+//                                            while the chat is closed), worked out from the
+//                                            participant app's chat, which is the only writer
 export type ProctorView = {
     phase: Phase
     block: Block
@@ -50,6 +54,7 @@ export type ProctorView = {
     upcoming: { round: PublicRoundConfig, advice: Pick<Advice, 'condition'> } | null // The important thing here is advice, as we want to give the same advice
                                             // that the LLM is told to provide
     chat: ChatMessage[] // The memory-only kept log of chat messages 
+    counts: MessageCounts // this round's message counts, for monitoring and message limits
 }
 
 // ToProctor (participant -> proctor)

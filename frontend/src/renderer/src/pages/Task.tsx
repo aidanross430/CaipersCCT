@@ -74,9 +74,10 @@ export default function Task(): JSX.Element | null {
         betweenRounds && config
           ? { round: config, advice: { condition: chatConfig.adviceCondition } }
           : null,
-      chat: chat.messages
+      chat: chat.messages,
+      counts: chat.counts
     })
-  }, [setLiveTask, round, betweenRounds, config, chatConfig, chat.messages])
+  }, [setLiveTask, round, betweenRounds, config, chatConfig, chat.messages, chat.counts])
   // Cleared when the page goes (interlude, complete), so the view doesn't show a stale round
   useEffect(() => () => setLiveTask(null), [setLiveTask])
 

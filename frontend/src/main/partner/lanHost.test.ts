@@ -20,7 +20,8 @@ const view: ProctorView = {
   betweenRounds: true,
   round: null,
   upcoming: null,
-  chat: []
+  chat: [],
+  counts: { participant: 0, partner: 0 }
 }
 
 const hosts: LanHost[] = []

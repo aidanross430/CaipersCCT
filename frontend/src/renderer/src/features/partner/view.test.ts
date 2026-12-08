@@ -46,7 +46,19 @@ describe('buildView', () => {
   })
 
   it('shows no round, break or chat when the Task page is not on screen', () => {
-    expect(buildView(session, null)).toMatchObject({ betweenRounds: false, round: null, upcoming: null, chat: [] })
+    expect(buildView(session, null)).toMatchObject({
+      betweenRounds: false,
+      round: null,
+      upcoming: null,
+      chat: [],
+      counts: { participant: 0, partner: 0 }
+    })
+  })
+
+  it('passes on only the two message counts', () => {
+    const counts = { participant: 3, partner: 2, extra: 'not sent' }
+    const view = buildView(session, { round: null, betweenRounds: false, upcoming: null, chat: [], counts })
+    expect(view.counts).toEqual({ participant: 3, partner: 2 })
   })
 
   it('never includes the loss positions or rigging', () => {
@@ -55,7 +67,8 @@ describe('buildView', () => {
       round,
       betweenRounds: true,
       upcoming: { round: config, advice: { condition: 'risky' } },
-      chat: []
+      chat: [],
+      counts: { participant: 0, partner: 0 }
     })
     // What actually goes over IPC and the network is the JSON
     const json = JSON.stringify(view)

@@ -4,6 +4,7 @@ import type { ChatConfig, Options, Persona } from '../../../../shared/options'
 import { chatReducer, initialChatState } from './conversation'
 import { requestPartnerReply, toProctorMessage, type ReplyOutcome } from './reply'
 import type { RoundProgress } from './prompt'
+import { countMessages, type MessageCounts } from '../../../../shared/messageCounts'
 
 // What does the chat need from the task page?
 export type UseChatOptions = {
@@ -22,6 +23,7 @@ export type UseChatOptions = {
 // What does the chat send back to the task page
 export type UseChat = {
   messages: ChatMessage[]
+  counts: MessageCounts   // messages each side has sent this round (zeros while the chat is closed)
   partnerTyping: boolean
   error: string | null   // set when the last reply failed; cleared when the participant sends again
   send: (text: string) => void
@@ -196,8 +198,15 @@ export function useChat(options: UseChatOptions,): UseChat {
     () => state.messages.filter((m) => m.roundIndex === currentRound),
     [state.messages, currentRound]
   )
+  // How many messages each side has sent this round, for the proctor view and message limits.
+  // messages already holds only this round; a closed chat has none, so it counts as zeros
+  const counts = useMemo(
+    () => (currentRound === undefined ? { participant: 0, partner: 0 } : countMessages(messages, currentRound)),
+    [messages, currentRound]
+  )
   return {
     messages,
+    counts,
     partnerTyping:
       actualPartner === 'student'
         ? // the student's own typing signal, only while the chat is open

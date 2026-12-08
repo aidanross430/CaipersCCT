@@ -1,5 +1,6 @@
 import type { Advice, ChatMessage, RoundConfig, SessionData } from '../../../../shared/types'
 import type { LiveRound, ProctorView, PublicRoundConfig } from '../../../../shared/partner/protocol'
+import type { MessageCounts } from '../../../../shared/messageCounts'
 
 // What the Task page adds to the view while it's on screen. Null on every other page
 export type LiveTask = {
@@ -7,6 +8,7 @@ export type LiveTask = {
   betweenRounds: boolean
   upcoming: { round: RoundConfig; advice: Pick<Advice, 'condition'> } | null
   chat: ChatMessage[]                             // this round's messages
+  counts: MessageCounts                           // this round's message counts, from useChat
 }
 
 // Builds the snapshot sent to the proctor. Every round and config is copied field by field
@@ -25,7 +27,11 @@ export function buildView(session: SessionData, live: LiveTask | null): ProctorV
     upcoming: live?.upcoming
       ? { round: toPublicConfig(live.upcoming.round), advice: live.upcoming.advice }
       : null,
-    chat: live?.chat ?? []
+    chat: live?.chat ?? [],
+    // Copied field by field like the rest, so nothing extra rides along
+    counts: live
+      ? { participant: live.counts.participant, partner: live.counts.partner }
+      : { participant: 0, partner: 0 }
   }
 }
 
