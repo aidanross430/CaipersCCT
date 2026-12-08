@@ -55,6 +55,20 @@ export function countMessagesByRound(messages: readonly ChatMessage[]): Map<numb
   return byRound
 }
 
+// Has each side sent at least its minimum this round? failedReplies counts toward the partner's
+// minimum: an LLM reply that failed (logged as a system record) shouldn't leave the participant
+// unable to move on. No minimum (undefined) is always met
+export function minimumMet(
+  counts: MessageCounts,
+  minimum: MessageCounts | undefined,
+  failedReplies = 0
+): boolean {
+  if (!minimum) return true
+  return (
+    counts.participant >= minimum.participant && counts.partner + failedReplies >= minimum.partner
+  )
+}
+
 // Reads one round from countMessagesByRound's result, treating a missing round as no messages
 export function countsFor(byRound: Map<number, MessageCounts>, roundIndex: number): MessageCounts {
   return byRound.get(roundIndex) ?? emptyCounts()

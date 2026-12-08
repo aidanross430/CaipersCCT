@@ -188,7 +188,8 @@ const CHAT_KEYS = [
   'greeting',
   'readDelayMs',
   'typingDelayMs',
-  'relayUrl'
+  'relayUrl',
+  'minMessagesPerRound'
 ]
 
 export function validateChatConfig(value: unknown): string[] {
@@ -204,7 +205,8 @@ export function validateChatConfig(value: unknown): string[] {
     greeting,
     readDelayMs,
     typingDelayMs,
-    relayUrl
+    relayUrl,
+    minMessagesPerRound
   } = value
 
   if (!isInt(riskyFlips) || riskyFlips < 0) problems.push(`riskyFlips must be a whole number of 0 or more (got ${show(riskyFlips)})`)
@@ -241,6 +243,19 @@ export function validateChatConfig(value: unknown): string[] {
   if (typeof greeting !== 'string') problems.push(`greeting must be text (got ${show(greeting)})`)
   problems.push(...delayRange('readDelayMs', readDelayMs))
   problems.push(...delayRange('typingDelayMs', typingDelayMs))
+
+  // Optional: left out means no minimum
+  if (minMessagesPerRound !== undefined) {
+    if (!isObject(minMessagesPerRound)) {
+      problems.push(`minMessagesPerRound must be an object, e.g. { "participant": 1, "partner": 1 } (got ${show(minMessagesPerRound)})`)
+    } else {
+      problems.push(...unknownKeys(minMessagesPerRound, ['participant', 'partner'], 'minMessagesPerRound.'))
+      for (const side of ['participant', 'partner']) {
+        const min = minMessagesPerRound[side]
+        if (!isInt(min) || min < 0) problems.push(`minMessagesPerRound.${side} must be a whole number of 0 or more (got ${show(min)})`)
+      }
+    }
+  }
 
   // Only a student partner goes through the relay, so an LLM setup can leave relayUrl out or
   // empty. Anything that is filled in is still checked, so a typo doesn't wait to surface until

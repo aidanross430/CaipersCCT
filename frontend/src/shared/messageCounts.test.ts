@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { ChatMessage } from './types'
-import { countMessages, countMessagesByRound, countsFor } from './messageCounts'
+import { countMessages, countMessagesByRound, countsFor, minimumMet } from './messageCounts'
 
 // Builds a message with only the fields that matter for counting
 function msg(sender: ChatMessage['sender'], roundIndex: number): ChatMessage {
@@ -56,5 +56,27 @@ describe('countMessagesByRound', () => {
     const a = countsFor(byRound, 0)
     a.participant = 9
     expect(countsFor(byRound, 0)).toEqual({ participant: 0, partner: 0 })
+  })
+})
+
+describe('minimumMet', () => {
+  const minimum = { participant: 1, partner: 1 }
+
+  it('is met only once both sides reach their minimum', () => {
+    expect(minimumMet({ participant: 0, partner: 0 }, minimum)).toBe(false)
+    expect(minimumMet({ participant: 1, partner: 0 }, minimum)).toBe(false)
+    expect(minimumMet({ participant: 0, partner: 1 }, minimum)).toBe(false)
+    expect(minimumMet({ participant: 1, partner: 1 }, minimum)).toBe(true)
+    expect(minimumMet({ participant: 3, partner: 2 }, minimum)).toBe(true)
+  })
+
+  it('counts failed replies toward the partner only', () => {
+    expect(minimumMet({ participant: 1, partner: 0 }, minimum, 1)).toBe(true)
+    expect(minimumMet({ participant: 0, partner: 0 }, minimum, 1)).toBe(false)
+  })
+
+  it('is always met with no minimum', () => {
+    expect(minimumMet({ participant: 0, partner: 0 }, undefined)).toBe(true)
+    expect(minimumMet({ participant: 0, partner: 0 }, { participant: 0, partner: 0 })).toBe(true)
   })
 })

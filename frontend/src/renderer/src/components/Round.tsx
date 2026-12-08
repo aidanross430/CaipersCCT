@@ -14,6 +14,9 @@ type RoundProps = {
   onFlip: (position: number, clickedAt: number) => void
   onStop: () => void
   onNext: () => void
+  // Set while "Stop and keep points" must wait (e.g. the chat's message minimum isn't met yet):
+  // the button is disabled and this explains why. Null or missing: Stop works as normal
+  stopBlockedReason?: string | null
 }
 
 const endMessages: Record<RoundEndReason, string> = {
@@ -30,7 +33,8 @@ export default function Round({
   isLastRound,
   onFlip,
   onStop,
-  onNext
+  onNext,
+  stopBlockedReason
 }: RoundProps): JSX.Element {
   const { config } = round
 
@@ -88,9 +92,17 @@ export default function Round({
             )}
           </>
         ) : (
-          <button className="btn-primary" type="button" onClick={onStop}>
-            Stop and keep points
-          </button>
+          <>
+            <button
+              className="btn-primary"
+              type="button"
+              onClick={onStop}
+              disabled={Boolean(stopBlockedReason)}
+            >
+              Stop and keep points
+            </button>
+            {stopBlockedReason && <p className="round-message">{stopBlockedReason}</p>}
+          </>
         )}
       </div>
     </>

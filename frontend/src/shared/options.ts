@@ -1,4 +1,5 @@
 import type { AdviceCondition, TrialConfig } from "./types"
+import type { MessageCounts } from "./messageCounts"
 
 // Holds all of the options imported from files to run the test.
 export type Options = {
@@ -83,4 +84,9 @@ export type ChatConfig = {
     // Needed only when actualPartner is "student"; may be missing or "" otherwise.
     // Its access key is in relay-key.txt (relayKey.ts), never here
     relayUrl?: string
+    // The fewest messages each side must send in a round (advised block) before the participant
+    // can press "Stop and keep points". A failed LLM reply counts toward the partner's minimum.
+    // Rounds that end on a loss card or with every gain card turned move on regardless.
+    // Missing means no minimum
+    minMessagesPerRound?: MessageCounts
 }

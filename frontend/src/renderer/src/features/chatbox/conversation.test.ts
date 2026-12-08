@@ -39,15 +39,16 @@ describe('chatReducer', () => {
 
   it('REPLY_FAILED clears the pending reply and records the error', () => {
     let s = chatReducer(initialChatState, { type: 'SEND', message: msg('hi') })
-    s = chatReducer(s, { type: 'REPLY_FAILED', error: 'Reply timed out' })
+    s = chatReducer(s, { type: 'REPLY_FAILED', error: 'Reply timed out', roundIndex: 0 })
     expect(s.pendingReplies).toBe(0)
     expect(s.error).toBe('Reply timed out')
     expect(s.messages).toHaveLength(1) // no bubble added for the failure
+    expect(s.failedReplyRounds).toEqual([0]) // but it's remembered, for the message minimum
   })
 
   it('sending again clears an earlier error', () => {
     let s = chatReducer(initialChatState, { type: 'SEND', message: msg('hi') })
-    s = chatReducer(s, { type: 'REPLY_FAILED', error: 'Reply timed out' })
+    s = chatReducer(s, { type: 'REPLY_FAILED', error: 'Reply timed out', roundIndex: 0 })
     s = chatReducer(s, { type: 'SEND', message: msg('hello?') })
     expect(s.error).toBeNull()
   })
@@ -55,7 +56,7 @@ describe('chatReducer', () => {
   it('a successful reply clears an earlier error', () => {
     let s = chatReducer(initialChatState, { type: 'SEND', message: msg('a') })
     s = chatReducer(s, { type: 'SEND', message: msg('b') })
-    s = chatReducer(s, { type: 'REPLY_FAILED', error: 'x' })
+    s = chatReducer(s, { type: 'REPLY_FAILED', error: 'x', roundIndex: 0 })
     s = chatReducer(s, { type: 'REPLY', message: msg('re', 'advice_giver') })
     expect(s.error).toBeNull()
   })

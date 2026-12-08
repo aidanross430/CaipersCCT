@@ -126,17 +126,30 @@ export default function Task(): JSX.Element | null {
   const handleFlip = (position: number, clickedAt: number): void => {
     setRound((r) => (r ? flipCard(r, position, clickedAt) : r))
   }
+
+  // The chat is only shown in the advised block
+  const showChat = session.block === 'advised'
+
+  // In the advised block, Stop waits until both sides have sent minMessagesPerRound. Rounds
+  // that end on a flip (a loss card, or every gain card) still move on regardless
+  const minimum = chatConfig.minMessagesPerRound
+  const stopBlockedReason =
+    !showChat || chat.minimumMet || !minimum
+      ? null
+      : chat.counts.participant < minimum.participant
+        ? `Send ${persona.name} a message before stopping.`
+        : `Wait for ${persona.name} to reply before stopping.`
+
   // Stopping ends the round and moves straight on (break screen, or the end of the task),
   // since there's no new card to look at. Rounds that end on a flip still show Next round
   const handleStop = (): void => {
+    if (stopBlockedReason) return // the button is disabled too; this covers a click mid-render
     const stopped = stopRound(round)
     setRound(stopped) // so anything reading the round sees that it has ended
     handleRoundDone(stopped)
   }
   const handleNext = (): void => handleRoundDone(round)
 
-  // The chat is only shown in the advised block
-  const showChat = session.block === 'advised'
   return (
     <main className="trial trial-play">
       <div className="trial-badge">
@@ -151,6 +164,7 @@ export default function Task(): JSX.Element | null {
             onFlip={handleFlip}
             onStop={handleStop}
             onNext={handleNext}
+            stopBlockedReason={stopBlockedReason}
           />
         </div>
         {showChat && (

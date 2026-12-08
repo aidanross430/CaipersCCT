@@ -4,7 +4,7 @@ import type { ChatConfig, Options, Persona } from '../../../../shared/options'
 import { chatReducer, initialChatState } from './conversation'
 import { requestPartnerReply, toProctorMessage, type ReplyOutcome } from './reply'
 import type { RoundProgress } from './prompt'
-import { countMessages, type MessageCounts } from '../../../../shared/messageCounts'
+import { countMessages, minimumMet, type MessageCounts } from '../../../../shared/messageCounts'
 
 // What does the chat need from the task page?
 export type UseChatOptions = {
@@ -24,6 +24,7 @@ export type UseChatOptions = {
 export type UseChat = {
   messages: ChatMessage[]
   counts: MessageCounts   // messages each side has sent this round (zeros while the chat is closed)
+  minimumMet: boolean     // both sides have sent Chat.config.json's minMessagesPerRound this round (true while closed)
   partnerTyping: boolean
   error: string | null   // set when the last reply failed; cleared when the participant sends again
   send: (text: string) => void
@@ -121,7 +122,7 @@ export function useChat(options: UseChatOptions,): UseChat {
             return
           }
           if (outcome.kind === 'failed') {
-            dispatch({ type: 'REPLY_FAILED', error: outcome.error })
+            dispatch({ type: 'REPLY_FAILED', error: outcome.error, roundIndex: participantMessage.roundIndex })
             // Logged so the data shows which messages went unanswered and why, without
             // relying on anyone noticing. Never added to the chat state, so it isn't shown as
             // a bubble or sent to the model as part of the history
@@ -204,9 +205,14 @@ export function useChat(options: UseChatOptions,): UseChat {
     () => (currentRound === undefined ? { participant: 0, partner: 0 } : countMessages(messages, currentRound)),
     [messages, currentRound]
   )
+  // A closed chat has no minimum to meet: the gate only applies while a round's chat is open
+  const failedReplies =
+    currentRound === undefined ? 0 : state.failedReplyRounds.filter((r) => r === currentRound).length
+  const minimum = options.chat.minMessagesPerRound
   return {
     messages,
     counts,
+    minimumMet: currentRound === undefined || minimumMet(counts, minimum, failedReplies),
     partnerTyping:
       actualPartner === 'student'
         ? // the student's own typing signal, only while the chat is open
