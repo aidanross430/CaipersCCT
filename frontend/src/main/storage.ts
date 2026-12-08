@@ -4,6 +4,7 @@ import { RoundResponse, SessionFile } from '../shared/types';
 import { mkdir, writeFile, appendFile, readFile, rm } from 'fs/promises'
 import { join } from 'path'
 import { ChatMessage } from '../shared/types';
+import { countMessagesByRound, countsFor } from '../shared/messageCounts';
 
 // Creates the data folder if needed, then writes and deletes a small test file. Throws if
 // either fails, so the app can refuse to start instead of failing during a participant's
@@ -32,8 +33,14 @@ export async function createSession(dataDir: string, data: SessionFile): Promise
     return { id, dir }
 }
 
-export async function finishSession(dir: string): Promise<void> {
-const session: SessionFile = JSON.parse(await readFile(join(dir, 'session.json'), 'utf8'))
+// partnerName: the proctor's name as main knows it now. If it differs from what session.json
+// recorded at the start (the proctor connected or renamed later), session.json is updated
+export async function finishSession(dir: string, partnerName: string | null = null): Promise<void> {
+  const session: SessionFile = JSON.parse(await readFile(join(dir, 'session.json'), 'utf8'))
+  if (partnerName !== null && partnerName !== session.partnerName) {
+    session.partnerName = partnerName
+    await writeFile(join(dir, 'session.json'), JSON.stringify(session, null, 2))
+  }
   const rounds: RoundResponse[] = (await readFile(join(dir, 'rounds.jsonl'), 'utf8'))
     .split('\n')
     .filter((line) => line.trim() !== '')
@@ -43,7 +50,7 @@ const session: SessionFile = JSON.parse(await readFile(join(dir, 'session.json')
   // just get a messages.csv with only the header row
   const messages = await readOptionalJsonl<ChatMessage>(join(dir, 'messages.jsonl'))
 
-  await writeFile(join(dir, 'rounds.csv'), buildRoundsCsv(session, rounds), { flag: 'wx' })
+  await writeFile(join(dir, 'rounds.csv'), buildRoundsCsv(session, rounds, messages), { flag: 'wx' })
   await writeFile(join(dir, 'flips.csv'), buildFlipsCsv(session, rounds), { flag: 'wx' })
   await writeFile(join(dir, 'messages.csv'), buildMessagesCsv(session, messages), { flag: 'wx' })
 }
@@ -65,20 +72,26 @@ async function readOptionalJsonl<T>(path: string): Promise<T[]> {
 }
 
 // Creates a 'rounds csv' with one row per round. Each rounds.jsonl line already carries the
-// round's design, so nothing needs looking up in session.json
-function buildRoundsCsv(session: SessionFile, rounds: RoundResponse[]): string {
+// round's design, so nothing needs looking up in session.json. The message counts are worked out
+// from messages.jsonl, so they always match messages.csv (system records count for neither side)
+function buildRoundsCsv(session: SessionFile, rounds: RoundResponse[], messages: ChatMessage[]): string {
+    const counts = countMessagesByRound(messages)
+
     // Builds out the csv header
     const header = [
         'participantId', 'roundIndex', 'blockIndex', 'block', 'roundType', 'gainAmount', 'lossAmount',
         'numberLossCards', 'fillerLossPositions', 'riggedLossFlip', 'actualLossFlip', 'endReason',
-        'gainCardsFlipped', 'roundScore', 'trialScore'
+        'gainCardsFlipped', 'roundScore', 'trialScore', 'participantMessages', 'partnerMessages'
     ]
 
-    const rows = rounds.map((r) => [
+    const rows = rounds.map((r) => {
+      const { participant, partner } = countsFor(counts, r.roundIndex)
+      return [
         session.participantId, r.roundIndex, r.blockIndex, r.block, r.roundType, r.gainAmount, r.lossAmount,
         r.numberLossCards, r.fillerLossPositions.join(' '), r.riggedLossFlip, r.actualLossFlip, r.endReason,
-        r.gainCardsFlipped, r.roundScore, r.trialScore
-    ])
+        r.gainCardsFlipped, r.roundScore, r.trialScore, participant, partner
+      ]
+    })
 
     // Creates the csv string
     return toCsv(header, rows)

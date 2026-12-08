@@ -4,15 +4,19 @@
 // Shared by main, the renderer and the proctor page, so no Node or DOM imports in this file.
 
 import { CardFlip, RoundEndReason, Advice, Phase, Block, RoundConfig, ChatMessage } from '../types';
+import type { MessageCounts } from '../messageCounts';
 
 // PROTOCOL_VERSION
 //   A number bumped whenever the shape of message data changes. This is verified
 //   in the proctor-participent handshake when starting the task to make sure
 //   everything worked.
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 6;
 
 // Character limit on proctor messages to participant
 export const MAX_MESSAGE_LENGTH = 256
+
+// Character limit on the name the proctor types, shown to the participant as their partner's name
+export const MAX_NAME_LENGTH = 24
 
 // A trimmed version of the RoundConfig used only by the proctor view
 export type PublicRoundConfig = Pick<RoundConfig,
@@ -39,6 +43,12 @@ export type LiveRound = {
 //                                            (the advice itself is prose in situation.md)
 //     chat: ChatMessage[]                    this round's messages (the chat is open during a round,
 //                                            advised block only), so a reconnect redraws the chat
+//     counts: MessageCounts                  how many messages each side sent this round (zeros
+//                                            while the chat is closed), worked out from the
+//                                            participant app's chat, which is the only writer
+//     limits: { min, max }                   Chat.config.json's minMessagesPerRound and
+//                                            maxMessagesPerRound (null when not set): the proctor
+//                                            page doesn't read that file, so it learns them here
 export type ProctorView = {
     phase: Phase
     block: Block
@@ -50,7 +60,12 @@ export type ProctorView = {
     upcoming: { round: PublicRoundConfig, advice: Pick<Advice, 'condition'> } | null // The important thing here is advice, as we want to give the same advice
                                             // that the LLM is told to provide
     chat: ChatMessage[] // The memory-only kept log of chat messages 
+    counts: MessageCounts // this round's message counts, for monitoring and message limits
+    limits: MessageLimits // the per-round message bounds from Chat.config.json
 }
+
+// The per-round message bounds, as sent to the proctor. null: that bound isn't set
+export type MessageLimits = { min: MessageCounts | null; max: MessageCounts | null }
 
 // ToProctor (participant -> proctor)
 //   | { type: 'welcome' }                    pairing accepted
@@ -69,7 +84,11 @@ export type ToProctor =
 //                                            ChatMessage (sentAt, roundIndex, advice) and saves it,
 //                                            so the participant machine stays the only writer
 //   | { type: 'typing'; isTyping: boolean }        drives the "is typing..." indicator
+//   | { type: 'name'; name }                 the name the proctor typed, shown to the participant
+//                                            as their partner's. Sent again on every pairing, so
+//                                            the last one received is the current one
 export type ToParticipant =
     | { type: 'handshake'; version: number; code: string }
     | { type: 'chat'; text: string }
     | { type: 'typing'; isTyping: boolean }
+    | { type: 'name'; name: string }

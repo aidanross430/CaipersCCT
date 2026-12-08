@@ -48,7 +48,8 @@ const session: SessionFile = {
     },
     prompts: { styleHuman: 'h', styleAi: 'a', rules: 'r', situation: 's' }
   } satisfies Options,
-  optionsHash: 'test'
+  optionsHash: 'test',
+  partnerName: null
 }
 
 const round: RoundResponse = {
@@ -141,6 +142,48 @@ describe('messages.csv', () => {
   })
 })
 
+describe('rounds.csv message counts', () => {
+  let dataDir: string
+  beforeEach(async () => {
+    dataDir = await mkdtemp(join(tmpdir(), 'cct-test-'))
+  })
+  afterEach(async () => {
+    await rm(dataDir, { recursive: true })
+  })
+
+  // The last two columns of a rounds.csv row: participantMessages, partnerMessages
+  const countColumns = (row: string): string[] => row.split(',').slice(-2)
+
+  it('counts each side per round, leaving out system records', async () => {
+    const { dir } = await createSession(dataDir, session)
+    await appendRound(dir, round)
+    await appendRound(dir, { ...round, roundIndex: 1 })
+    await appendMessage(dir, message('how many?'))
+    await appendMessage(dir, message('any tips?'))
+    await appendMessage(dir, message('flip 11', 'advice_giver'))
+    await appendMessage(dir, { ...message('', 'system'), error: 'timeout' })
+    // a proctor message that arrived while the chat was closed belongs to no round
+    await appendMessage(dir, { ...message('late', 'system'), roundIndex: -1 })
+    await appendMessage(dir, { ...message('round two'), roundIndex: 1 })
+    await finishSession(dir)
+
+    const rows = csvRows(await readFile(join(dir, 'rounds.csv'), 'utf8'))
+    expect(countColumns(rows[0])).toEqual(['participantMessages', 'partnerMessages'])
+    expect(rows).toHaveLength(3)
+    expect(countColumns(rows[1])).toEqual(['2', '1'])
+    expect(countColumns(rows[2])).toEqual(['1', '0'])
+  })
+
+  it('writes zeros when the participant never chatted', async () => {
+    const { dir } = await createSession(dataDir, session)
+    await appendRound(dir, round)
+    await finishSession(dir)
+
+    const rows = csvRows(await readFile(join(dir, 'rounds.csv'), 'utf8'))
+    expect(countColumns(rows[1])).toEqual(['0', '0'])
+  })
+})
+
 describe('checkWritable', () => {
   let root: string
   beforeEach(async () => {
@@ -169,5 +212,42 @@ describe('checkWritable', () => {
     const blocked = join(root, 'Output')
     await writeFile(blocked, 'not a folder')
     await expect(checkWritable(blocked)).rejects.toThrow()
+  })
+})
+
+describe('session.json partnerName', () => {
+  let dataDir: string
+  beforeEach(async () => {
+    dataDir = await mkdtemp(join(tmpdir(), 'cct-test-'))
+  })
+  afterEach(async () => {
+    await rm(dataDir, { recursive: true })
+  })
+
+  const readSession = async (dir: string): Promise<SessionFile> =>
+    JSON.parse(await readFile(join(dir, 'session.json'), 'utf8'))
+
+  it('keeps the name recorded at the start when none is given at the finish', async () => {
+    const { dir } = await createSession(dataDir, { ...session, partnerName: 'Sam' })
+    await appendRound(dir, round)
+    await finishSession(dir, null)
+    expect((await readSession(dir)).partnerName).toBe('Sam')
+  })
+
+  it('records a name that arrived after the start', async () => {
+    const { dir } = await createSession(dataDir, session)
+    await appendRound(dir, round)
+    await finishSession(dir, 'Sam')
+    const saved = await readSession(dir)
+    expect(saved.partnerName).toBe('Sam')
+    // Nothing else in session.json changes
+    expect({ ...saved, partnerName: null }).toEqual(session)
+  })
+
+  it('stays null when no proctor name ever arrived', async () => {
+    const { dir } = await createSession(dataDir, session)
+    await appendRound(dir, round)
+    await finishSession(dir)
+    expect((await readSession(dir)).partnerName).toBeNull()
   })
 })

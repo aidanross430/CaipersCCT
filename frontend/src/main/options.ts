@@ -188,7 +188,9 @@ const CHAT_KEYS = [
   'greeting',
   'readDelayMs',
   'typingDelayMs',
-  'relayUrl'
+  'relayUrl',
+  'minMessagesPerRound',
+  'maxMessagesPerRound'
 ]
 
 export function validateChatConfig(value: unknown): string[] {
@@ -204,7 +206,9 @@ export function validateChatConfig(value: unknown): string[] {
     greeting,
     readDelayMs,
     typingDelayMs,
-    relayUrl
+    relayUrl,
+    minMessagesPerRound,
+    maxMessagesPerRound
   } = value
 
   if (!isInt(riskyFlips) || riskyFlips < 0) problems.push(`riskyFlips must be a whole number of 0 or more (got ${show(riskyFlips)})`)
@@ -242,6 +246,19 @@ export function validateChatConfig(value: unknown): string[] {
   problems.push(...delayRange('readDelayMs', readDelayMs))
   problems.push(...delayRange('typingDelayMs', typingDelayMs))
 
+  // Both optional: left out means no minimum / no maximum
+  const minProblems = messageCountsProblems('minMessagesPerRound', minMessagesPerRound)
+  const maxProblems = messageCountsProblems('maxMessagesPerRound', maxMessagesPerRound)
+  problems.push(...minProblems, ...maxProblems)
+  // A maximum below the minimum would leave Stop disabled for the whole round
+  if (isObject(minMessagesPerRound) && isObject(maxMessagesPerRound) && minProblems.length === 0 && maxProblems.length === 0) {
+    for (const side of ['participant', 'partner']) {
+      const min = minMessagesPerRound[side] as number
+      const max = maxMessagesPerRound[side] as number
+      if (max < min) problems.push(`maxMessagesPerRound.${side} (${max}) is below minMessagesPerRound.${side} (${min})`)
+    }
+  }
+
   // Only a student partner goes through the relay, so an LLM setup can leave relayUrl out or
   // empty. Anything that is filled in is still checked, so a typo doesn't wait to surface until
   // the condition is switched to "student"
@@ -278,6 +295,17 @@ export function validateTemplate(template: string): string[] {
 }
 
 // --- small helpers ---
+
+// An optional { "participant": n, "partner": n } of whole numbers of 0 or more
+function messageCountsProblems(name: string, v: unknown): string[] {
+  if (v === undefined) return []
+  if (!isObject(v)) return [`${name} must be an object, e.g. { "participant": 1, "partner": 1 } (got ${show(v)})`]
+  const problems = unknownKeys(v, ['participant', 'partner'], `${name}.`)
+  for (const side of ['participant', 'partner']) {
+    if (!isInt(v[side]) || (v[side] as number) < 0) problems.push(`${name}.${side} must be a whole number of 0 or more (got ${show(v[side])})`)
+  }
+  return problems
+}
 
 // Unexpected keys are usually typos ("roundRigged"), which would otherwise be silently ignored
 function unknownKeys(obj: Record<string, unknown>, allowed: string[], prefix = ''): string[] {

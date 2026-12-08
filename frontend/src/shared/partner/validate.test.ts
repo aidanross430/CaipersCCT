@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseToParticipant, parseToProctor } from './validate'
-import { MAX_MESSAGE_LENGTH, type ProctorView } from './protocol'
+import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, type ProctorView } from './protocol'
 
 // Most tests build a message as an object; the parsers take the JSON text a socket delivers
 const send = (value: unknown): string => JSON.stringify(value)
@@ -81,6 +81,29 @@ describe('parseToParticipant', () => {
     expect(parseToParticipant(send({ type: 'typing', isTyping: 'yes' })).ok).toBe(false)
     expect(parseToParticipant(send({ type: 'typing' })).ok).toBe(false)
   })
+
+  it('accepts a name and trims it', () => {
+    expect(parseToParticipant(send({ type: 'name', name: '  Sam  ' }))).toEqual({
+      ok: true,
+      message: { type: 'name', name: 'Sam' }
+    })
+  })
+
+  it('rejects a name that is missing, not text, or empty after trimming', () => {
+    expect(parseToParticipant(send({ type: 'name' })).ok).toBe(false)
+    expect(parseToParticipant(send({ type: 'name', name: 42 })).ok).toBe(false)
+    expect(parseToParticipant(send({ type: 'name', name: '   ' })).ok).toBe(false)
+  })
+
+  it('rejects a name longer than MAX_NAME_LENGTH', () => {
+    const atLimit = 'a'.repeat(MAX_NAME_LENGTH)
+    expect(parseToParticipant(send({ type: 'name', name: atLimit })).ok).toBe(true)
+    expect(parseToParticipant(send({ type: 'name', name: atLimit + 'a' })).ok).toBe(false)
+  })
+
+  it('rejects a name message with unknown keys', () => {
+    expect(parseToParticipant(send({ type: 'name', name: 'Sam', avatar: 'S' })).ok).toBe(false)
+  })
 })
 
 describe('parseToProctor', () => {
@@ -93,7 +116,9 @@ describe('parseToProctor', () => {
     betweenRounds: true,
     round: null,
     upcoming: null,
-    chat: []
+    chat: [],
+    counts: { participant: 2, partner: 1 },
+    limits: { min: { participant: 1, partner: 1 }, max: null }
   }
 
   it('accepts welcome, rejected and view messages', () => {
@@ -123,6 +148,29 @@ describe('parseToProctor', () => {
       false
     )
     expect(parseToProctor(send({ type: 'view', view: { ...view, round: 'r1' } })).ok).toBe(false)
+  })
+
+  it('rejects a view whose message counts are missing or not counts', () => {
+    const withCounts = (counts: unknown): boolean =>
+      parseToProctor(send({ type: 'view', view: { ...view, counts } })).ok
+    expect(withCounts(undefined)).toBe(false)
+    expect(withCounts(null)).toBe(false)
+    expect(withCounts({ participant: 2 })).toBe(false)
+    expect(withCounts({ participant: '2', partner: 1 })).toBe(false)
+    expect(withCounts({ participant: 1.5, partner: 1 })).toBe(false)
+    expect(withCounts({ participant: -1, partner: 1 })).toBe(false)
+    expect(withCounts({ participant: 0, partner: 0 })).toBe(true)
+  })
+
+  it('accepts limits that are counts or null, and rejects anything else', () => {
+    const withLimits = (limits: unknown): boolean =>
+      parseToProctor(send({ type: 'view', view: { ...view, limits } })).ok
+    expect(withLimits({ min: null, max: null })).toBe(true)
+    expect(withLimits({ min: null, max: { participant: 5, partner: 5 } })).toBe(true)
+    expect(withLimits(undefined)).toBe(false)
+    expect(withLimits({ min: null })).toBe(false)
+    expect(withLimits({ min: null, max: { participant: 5 } })).toBe(false)
+    expect(withLimits({ min: null, max: { participant: -5, partner: 5 } })).toBe(false)
   })
 
   it('rejects a rejected message without a reason', () => {

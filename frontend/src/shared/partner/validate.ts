@@ -4,6 +4,7 @@
 import type { Block, Phase } from '../types'
 import {
   MAX_MESSAGE_LENGTH,
+  MAX_NAME_LENGTH,
   type ProctorView,
   type ToParticipant,
   type ToProctor
@@ -52,6 +53,18 @@ export function parseToParticipant(raw: string): ParseResult<ToParticipant> {
       if (typeof msg.isTyping !== 'boolean')
         return fail(`typing isTyping must be true or false (got ${show(msg.isTyping)})`)
       return ok({ type: 'typing', isTyping: msg.isTyping })
+    }
+    case 'name': {
+      const extra = unknownKey(msg, ['type', 'name'])
+      if (extra) return fail(extra)
+      if (typeof msg.name !== 'string') return fail(`name must be text (got ${show(msg.name)})`)
+      // Trimmed for the same reason as chat text: what's checked is what the participant sees
+      const name = msg.name.trim()
+      if (name === '') return fail('name is empty')
+      if (name.length > MAX_NAME_LENGTH) {
+        return fail(`name is ${name.length} characters (limit ${MAX_NAME_LENGTH})`)
+      }
+      return ok({ type: 'name', name })
     }
     default:
       return fail(`unknown message type ${show(msg.type)}`)
@@ -107,5 +120,25 @@ function viewProblem(view: unknown): string | null {
   if (view.upcoming !== null && !isObject(view.upcoming))
     return `view.upcoming must be an object or null (got ${show(view.upcoming)})`
   if (!Array.isArray(view.chat)) return `view.chat must be a list (got ${show(view.chat)})`
+  const countsProblem = messageCountsProblem('view.counts', view.counts)
+  if (countsProblem) return countsProblem
+  if (!isObject(view.limits)) return `view.limits must be an object (got ${show(view.limits)})`
+  for (const bound of ['min', 'max']) {
+    const value = view.limits[bound]
+    if (value === null) continue
+    const problem = messageCountsProblem(`view.limits.${bound}`, value)
+    if (problem) return `${problem}, or null`
+  }
+  return null
+}
+
+// A { participant, partner } of whole numbers, 0 or more
+function messageCountsProblem(name: string, value: unknown): string | null {
+  if (!isObject(value)) return `${name} must be an object (got ${show(value)})`
+  for (const key of ['participant', 'partner']) {
+    const count = value[key]
+    if (!isInt(count) || count < 0)
+      return `${name}.${key} must be a whole number, 0 or more (got ${show(count)})`
+  }
   return null
 }

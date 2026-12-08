@@ -14,6 +14,7 @@ export type ChatState = {
     lastSendRound: number | null;
     typingVisible: boolean;     // "is typing..." is showing (it appears after the read delay for LLM partners)
     proctorTyping: boolean;     // "is typing..." but for the human proctor/ student partner conditions
+    failedReplyRounds: number[]; // the round of each failed LLM reply (they count toward the partner's minimum)
 }
 
 export type ChatAction =
@@ -22,7 +23,7 @@ export type ChatAction =
     | { type: 'PARTNER_TYPING'; isTyping: boolean } // for human condition partner typing visual
     | { type: 'REPLY'; message: ChatMessage }   // partner responds to the message
     | { type: 'CANCEL_REPLY' }                  // drop a reply that's out of date or arrived after the round
-    | { type: 'REPLY_FAILED'; error: string }   // If the LLM fails to send a response
+    | { type: 'REPLY_FAILED'; error: string; roundIndex: number }   // If the LLM fails to send a response
     | { type: 'TYPING_START' }                  // the read delay is over: show "is typing..."
 
 export const initialChatState: ChatState = {
@@ -31,7 +32,8 @@ export const initialChatState: ChatState = {
     error: null,
     lastSendRound: null,
     typingVisible: false,
-    proctorTyping: false
+    proctorTyping: false,
+    failedReplyRounds: []
 }
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
@@ -73,7 +75,12 @@ function reduce(state: ChatState, action: ChatAction): ChatState {
         case 'CANCEL_REPLY':
             return { ...state, pendingReplies: Math.max(state.pendingReplies - 1, 0) }
         case 'REPLY_FAILED':
-            return { ...state, pendingReplies: Math.max(state.pendingReplies - 1, 0), error: action.error }
+            return {
+                ...state,
+                pendingReplies: Math.max(state.pendingReplies - 1, 0),
+                error: action.error,
+                failedReplyRounds: [...state.failedReplyRounds, action.roundIndex]
+            }
         case 'TYPING_START':
             // ignored if every reply already arrived before the read delay ended
             return state.pendingReplies > 0 ? { ...state, typingVisible: true } : state

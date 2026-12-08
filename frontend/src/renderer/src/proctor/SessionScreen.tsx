@@ -9,6 +9,7 @@ type SessionScreenProps = {
   code: string
   status: PartnerStatus
   view: ProctorView | null // null until the participant's first view arrives
+  name: string // the name the participant sees, typed on the instructions screen
   onSend: (message: PartnerMessage) => void
   onDisconnect: () => void
   onShowInstructions: () => void
@@ -19,6 +20,7 @@ type SessionScreenProps = {
 export default function SessionScreen({
   status,
   view,
+  name,
   onSend,
   onDisconnect,
   onShowInstructions
@@ -39,6 +41,7 @@ export default function SessionScreen({
       <header className="proctor-bar">
         {/* <span className="trial-badge">Session</span> */}
         <StatusPill status={status} />
+        <span className="status-pill">You appear as {name}</span>
         {/* <button className="btn-secondary" type="button" onClick={onShowInstructions}>
           Instructions
         </button> */}
@@ -64,6 +67,12 @@ export default function SessionScreen({
               messages={view.chat}
               open={chatOpen}
               connected={connected}
+              messageLimit={
+                view.limits.max ? { sent: view.counts.partner, max: view.limits.max.partner } : null
+              }
+              messagesNeeded={
+                view.limits.min ? Math.max(view.limits.min.partner - view.counts.partner, 0) : 0
+              }
               onSend={(text) => onSend({ type: 'chat', text })}
               onTyping={(isTyping) => onSend({ type: 'typing', isTyping })}
             />

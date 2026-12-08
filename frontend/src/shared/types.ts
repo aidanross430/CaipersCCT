@@ -6,11 +6,15 @@ import type { Options } from "./options";
 
 // What session.json holds: the start data, plus what main adds. options is the complete set
 // of options this session ran with, so later edits to Options/ can never make a session
-// ambiguous; optionsHash is a short fingerprint of it for grouping sessions in analysis
+// ambiguous; optionsHash is a short fingerprint of it for grouping sessions in analysis.
+// partnerName is the name the proctor typed (shown to the participant as their partner's),
+// or null when no proctor name arrived (always null when the partner is the LLM). Written at
+// the start, and updated at the finish in case the proctor connected after the session began
 export type SessionFile = SessionStartPayload & {
     appVersion: string
     options: Options
     optionsHash: string
+    partnerName: string | null
 }
 
 

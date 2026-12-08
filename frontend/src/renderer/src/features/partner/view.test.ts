@@ -46,7 +46,41 @@ describe('buildView', () => {
   })
 
   it('shows no round, break or chat when the Task page is not on screen', () => {
-    expect(buildView(session, null)).toMatchObject({ betweenRounds: false, round: null, upcoming: null, chat: [] })
+    expect(buildView(session, null)).toMatchObject({
+      betweenRounds: false,
+      round: null,
+      upcoming: null,
+      chat: [],
+      counts: { participant: 0, partner: 0 },
+      limits: { min: null, max: null }
+    })
+  })
+
+  it('passes on only the two message counts', () => {
+    const counts = { participant: 3, partner: 2, extra: 'not sent' }
+    const view = buildView(session, {
+      round: null,
+      betweenRounds: false,
+      upcoming: null,
+      chat: [],
+      counts,
+      limits: { min: null, max: null }
+    })
+    expect(view.counts).toEqual({ participant: 3, partner: 2 })
+  })
+
+  it('passes on the message limits, and null when the Task page is not on screen', () => {
+    const max = { participant: 5, partner: 4, extra: 'not sent' }
+    const view = buildView(session, {
+      round: null,
+      betweenRounds: false,
+      upcoming: null,
+      chat: [],
+      counts: { participant: 0, partner: 0 },
+      limits: { min: null, max }
+    })
+    expect(view.limits).toEqual({ min: null, max: { participant: 5, partner: 4 } })
+    expect(buildView(session, null).limits).toEqual({ min: null, max: null })
   })
 
   it('never includes the loss positions or rigging', () => {
@@ -55,7 +89,9 @@ describe('buildView', () => {
       round,
       betweenRounds: true,
       upcoming: { round: config, advice: { condition: 'risky' } },
-      chat: []
+      chat: [],
+      counts: { participant: 0, partner: 0 },
+      limits: { min: null, max: null }
     })
     // What actually goes over IPC and the network is the JSON
     const json = JSON.stringify(view)

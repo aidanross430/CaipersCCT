@@ -13,6 +13,7 @@ const api: CctApi = {
   loadOptions: () => ipcRenderer.invoke(IPC.optionsLoad),
   publishView: (view) => ipcRenderer.send(IPC.partnerPublish, view),
   getPartnerStatus: () => ipcRenderer.invoke(IPC.partnerStatusGet),
+  getPartnerName: () => ipcRenderer.invoke(IPC.partnerNameGet),
   onPartnerMessage: (cb) => subscribe(IPC.partnerMessage, cb),
   onPartnerStatus: (cb) => subscribe(IPC.partnerStatus, cb)
 }

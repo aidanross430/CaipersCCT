@@ -4,6 +4,12 @@ import type { ChatConfig, Options, Persona } from '../../../../shared/options'
 import { chatReducer, initialChatState } from './conversation'
 import { requestPartnerReply, toProctorMessage, type ReplyOutcome } from './reply'
 import type { RoundProgress } from './prompt'
+import {
+  countMessages,
+  maximumReached,
+  minimumMet,
+  type MessageCounts
+} from '../../../../shared/messageCounts'
 
 // What does the chat need from the task page?
 export type UseChatOptions = {
@@ -22,6 +28,8 @@ export type UseChatOptions = {
 // What does the chat send back to the task page
 export type UseChat = {
   messages: ChatMessage[]
+  counts: MessageCounts   // messages each side has sent this round (zeros while the chat is closed)
+  minimumMet: boolean     // both sides have sent Chat.config.json's minMessagesPerRound this round (true while closed)
   partnerTyping: boolean
   error: string | null   // set when the last reply failed; cleared when the participant sends again
   send: (text: string) => void
@@ -63,6 +71,10 @@ export function useChat(options: UseChatOptions,): UseChat {
 
       // Format the text and message data struct sent to the llm
       if (!trimmed || !round) return
+      // Over this round's maximum: the Send button is disabled too, this covers a second send
+      // before it re-renders. messagesRef is kept up to date as each message is added (below)
+      const sentSoFar = countMessages(messagesRef.current, round.roundIndex)
+      if (maximumReached(sentSoFar, options.chat.maxMessagesPerRound, 'participant')) return
       const participantMessage: ChatMessage = {
         sender: 'participant',
         text: trimmed,
@@ -79,6 +91,10 @@ export function useChat(options: UseChatOptions,): UseChat {
         awaitReply: isLlm
       })
       options.saveMessage(participantMessage)
+      // Updated now rather than waiting for the render, so a second send straight after this one
+      // sees this message, both for the maximum check and in the LLM's history
+      const history = [...messagesRef.current, participantMessage]
+      messagesRef.current = history
 
       // Student partner: they see this message through the proctor view Task publishes, and
       // their reply arrives through the onPartnerMessage effect below. Nothing to request here
@@ -86,7 +102,6 @@ export function useChat(options: UseChatOptions,): UseChat {
 
       // LLM partner: ask for one reply, with the fake read and typing delays
       const requestId = ++latestRequest.current
-      const history = [...messagesRef.current, participantMessage]  // add the user's most recent chat to the history
 
       // The partner "reads" the message for a moment before "is typing..." appears
       const [readMin, readMax] = options.chat.readDelayMs
@@ -119,7 +134,7 @@ export function useChat(options: UseChatOptions,): UseChat {
             return
           }
           if (outcome.kind === 'failed') {
-            dispatch({ type: 'REPLY_FAILED', error: outcome.error })
+            dispatch({ type: 'REPLY_FAILED', error: outcome.error, roundIndex: participantMessage.roundIndex })
             // Logged so the data shows which messages went unanswered and why, without
             // relying on anyone noticing. Never added to the chat state, so it isn't shown as
             // a bubble or sent to the model as part of the history
@@ -144,14 +159,16 @@ export function useChat(options: UseChatOptions,): UseChat {
   useEffect(() => {
     if (actualPartner !== 'student') return
     return window.api.onPartnerMessage((partnerMessage) => {
-      const { round, adviceCondition, saveMessage } = optionsRef.current
+      const { round, adviceCondition, saveMessage, chat } = optionsRef.current
 
       if (partnerMessage.type === 'typing') {
         dispatch({ type: 'PARTNER_TYPING', isTyping: partnerMessage.isTyping })
         return
       }
 
-      // partnerMessage.type === 'chat'
+      // The proctor's name isn't chat (not used by the participant app yet)
+      if (partnerMessage.type !== 'chat') return
+
       if (!round) {
         // The chat is closed (the break screen, the solo block, between pages), so the
         // participant would never see this. Save it as a system record (roundIndex -1: it
@@ -165,9 +182,23 @@ export function useChat(options: UseChatOptions,): UseChat {
         })
         return
       }
+      // The proctor's Send button is disabled at the maximum, but their count arrives a view
+      // behind, so a quick second message can still get here. Not shown; logged like the above
+      const counts = countMessages(messagesRef.current, round.roundIndex)
+      if (maximumReached(counts, chat.maxMessagesPerRound, 'partner')) {
+        saveMessage({
+          sender: 'system',
+          text: partnerMessage.text,
+          sentAt: new Date().toISOString(),
+          roundIndex: round.roundIndex,
+          error: "Student message was over the round's message maximum"
+        })
+        return
+      }
       const message = toProctorMessage(partnerMessage.text, round, adviceCondition)
       dispatch({ type: 'PARTNER_MESSAGE', message })
       saveMessage(message)
+      messagesRef.current = [...messagesRef.current, message] // see send(): counted straight away
     })
   }, [actualPartner])
 
@@ -196,8 +227,20 @@ export function useChat(options: UseChatOptions,): UseChat {
     () => state.messages.filter((m) => m.roundIndex === currentRound),
     [state.messages, currentRound]
   )
+  // How many messages each side has sent this round, for the proctor view and message limits.
+  // messages already holds only this round; a closed chat has none, so it counts as zeros
+  const counts = useMemo(
+    () => (currentRound === undefined ? { participant: 0, partner: 0 } : countMessages(messages, currentRound)),
+    [messages, currentRound]
+  )
+  // A closed chat has no minimum to meet: the gate only applies while a round's chat is open
+  const failedReplies =
+    currentRound === undefined ? 0 : state.failedReplyRounds.filter((r) => r === currentRound).length
+  const minimum = options.chat.minMessagesPerRound
   return {
     messages,
+    counts,
+    minimumMet: currentRound === undefined || minimumMet(counts, minimum, failedReplies),
     partnerTyping:
       actualPartner === 'student'
         ? // the student's own typing signal, only while the chat is open

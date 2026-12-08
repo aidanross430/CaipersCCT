@@ -1,15 +1,31 @@
-import type { JSX } from 'react'
+import { useState, type FormEvent, type JSX } from 'react'
+import { MAX_NAME_LENGTH } from '../../../shared/partner/protocol'
 
 type InstructionsProps = {
   text: string // Options/proctor.md as written
-  onDone: () => void
+  name: string // the proctor's name so far ('' before they've typed one)
+  onDone: (name: string) => void // with the trimmed name
   doneLabel: string // "Start" when the app opens, "Back to the session" from the session screen
 }
 
 // The proctor's instructions: the human partner's copy of the advice the AI partner is given
-// (situation.md, rules.md). Shown when the app opens and from the session screen's Instructions
-// button. Main keeps connecting in the background while it's open
-export default function Instructions({ text, onDone, doneLabel }: InstructionsProps): JSX.Element {
+// (situation.md, rules.md), and the name the participant will see them as. Shown when the app
+// opens and from the session screen's Instructions button. Main keeps connecting in the
+// background while it's open
+export default function Instructions({
+  text,
+  name: initialName,
+  onDone,
+  doneLabel
+}: InstructionsProps): JSX.Element {
+  const [name, setName] = useState(initialName)
+  const trimmed = name.trim()
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
+    e.preventDefault() // stop the form from reloading the page
+    if (trimmed !== '') onDone(trimmed)
+  }
+
   return (
     <main className="welcome proctor-instructions">
       <h1>Instructions</h1>
@@ -29,11 +45,22 @@ export default function Instructions({ text, onDone, doneLabel }: InstructionsPr
             )
         }
       })}
-      <div className="actions">
-        <button className="btn-primary" type="button" onClick={onDone} autoFocus>
+      <form className="actions" onSubmit={handleSubmit}>
+        <label className="pid-field">
+          Your name (the participant sees this as their partner&apos;s name)
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={MAX_NAME_LENGTH}
+            autoFocus
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+        <button className="btn-primary" type="submit" disabled={trimmed === ''}>
           {doneLabel}
         </button>
-      </div>
+      </form>
     </main>
   )
 }

@@ -15,8 +15,15 @@ import {
 // The task page. It owns the state of the round being played, so anything else on the page
 // (the chat panel, later) can read the same round the card grid shows
 export default function Task(): JSX.Element | null {
-  const { session, completeRound, finishSession, completeBlock, saveMessage, setLiveTask } =
-    useSession()
+  const {
+    session,
+    completeRound,
+    finishSession,
+    completeBlock,
+    saveMessage,
+    setLiveTask,
+    partnerName
+  } = useSession()
   const [betweenRounds, setBetweenRounds] = useState(false)
 
   // The current round is the first one without a response
@@ -46,7 +53,13 @@ export default function Task(): JSX.Element | null {
       ? config
       : null
   const { chat: chatConfig, prompts } = useOptions()
-  const persona = chatConfig.personas[session.trialConfig.perceivedPartner]
+  // With a real person as partner, the name they typed replaces the config persona's (its first
+  // letter becomes the avatar). The LLM keeps the config persona, which its prompt also uses
+  const configPersona = chatConfig.personas[session.trialConfig.perceivedPartner]
+  const persona =
+    session.trialConfig.actualPartner === 'student' && partnerName
+      ? { name: partnerName, avatar: partnerName[0].toUpperCase() }
+      : configPersona
   const chat = useChat({
     round: chatRound,
     adviceCondition: chatConfig.adviceCondition,
@@ -74,9 +87,14 @@ export default function Task(): JSX.Element | null {
         betweenRounds && config
           ? { round: config, advice: { condition: chatConfig.adviceCondition } }
           : null,
-      chat: chat.messages
+      chat: chat.messages,
+      counts: chat.counts,
+      limits: {
+        min: chatConfig.minMessagesPerRound ?? null,
+        max: chatConfig.maxMessagesPerRound ?? null
+      }
     })
-  }, [setLiveTask, round, betweenRounds, config, chatConfig, chat.messages])
+  }, [setLiveTask, round, betweenRounds, config, chatConfig, chat.messages, chat.counts])
   // Cleared when the page goes (interlude, complete), so the view doesn't show a stale round
   useEffect(() => () => setLiveTask(null), [setLiveTask])
 
@@ -125,17 +143,30 @@ export default function Task(): JSX.Element | null {
   const handleFlip = (position: number, clickedAt: number): void => {
     setRound((r) => (r ? flipCard(r, position, clickedAt) : r))
   }
+
+  // The chat is only shown in the advised block
+  const showChat = session.block === 'advised'
+
+  // In the advised block, Stop waits until both sides have sent minMessagesPerRound. Rounds
+  // that end on a flip (a loss card, or every gain card) still move on regardless
+  const minimum = chatConfig.minMessagesPerRound
+  const stopBlockedReason =
+    !showChat || chat.minimumMet || !minimum
+      ? null
+      : chat.counts.participant < minimum.participant
+        ? `Send ${persona.name} a message before stopping.`
+        : `Wait for ${persona.name} to reply before stopping.`
+
   // Stopping ends the round and moves straight on (break screen, or the end of the task),
   // since there's no new card to look at. Rounds that end on a flip still show Next round
   const handleStop = (): void => {
+    if (stopBlockedReason) return // the button is disabled too; this covers a click mid-render
     const stopped = stopRound(round)
     setRound(stopped) // so anything reading the round sees that it has ended
     handleRoundDone(stopped)
   }
   const handleNext = (): void => handleRoundDone(round)
 
-  // The chat is only shown in the advised block
-  const showChat = session.block === 'advised'
   return (
     <main className="trial trial-play">
       <div className="trial-badge">
@@ -150,6 +181,7 @@ export default function Task(): JSX.Element | null {
             onFlip={handleFlip}
             onStop={handleStop}
             onNext={handleNext}
+            stopBlockedReason={stopBlockedReason}
           />
         </div>
         {showChat && (
@@ -160,6 +192,11 @@ export default function Task(): JSX.Element | null {
             partnerTyping={chat.partnerTyping}
             error={chat.error}
             disabled={round.roundEnded}
+            messageLimit={
+              chatConfig.maxMessagesPerRound
+                ? { sent: chat.counts.participant, max: chatConfig.maxMessagesPerRound.participant }
+                : null
+            }
             onSend={chat.send}
           />
         )}
