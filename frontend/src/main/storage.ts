@@ -33,8 +33,14 @@ export async function createSession(dataDir: string, data: SessionFile): Promise
     return { id, dir }
 }
 
-export async function finishSession(dir: string): Promise<void> {
-const session: SessionFile = JSON.parse(await readFile(join(dir, 'session.json'), 'utf8'))
+// partnerName: the proctor's name as main knows it now. If it differs from what session.json
+// recorded at the start (the proctor connected or renamed later), session.json is updated
+export async function finishSession(dir: string, partnerName: string | null = null): Promise<void> {
+  const session: SessionFile = JSON.parse(await readFile(join(dir, 'session.json'), 'utf8'))
+  if (partnerName !== null && partnerName !== session.partnerName) {
+    session.partnerName = partnerName
+    await writeFile(join(dir, 'session.json'), JSON.stringify(session, null, 2))
+  }
   const rounds: RoundResponse[] = (await readFile(join(dir, 'rounds.jsonl'), 'utf8'))
     .split('\n')
     .filter((line) => line.trim() !== '')

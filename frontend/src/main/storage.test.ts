@@ -48,7 +48,8 @@ const session: SessionFile = {
     },
     prompts: { styleHuman: 'h', styleAi: 'a', rules: 'r', situation: 's' }
   } satisfies Options,
-  optionsHash: 'test'
+  optionsHash: 'test',
+  partnerName: null
 }
 
 const round: RoundResponse = {
@@ -211,5 +212,42 @@ describe('checkWritable', () => {
     const blocked = join(root, 'Output')
     await writeFile(blocked, 'not a folder')
     await expect(checkWritable(blocked)).rejects.toThrow()
+  })
+})
+
+describe('session.json partnerName', () => {
+  let dataDir: string
+  beforeEach(async () => {
+    dataDir = await mkdtemp(join(tmpdir(), 'cct-test-'))
+  })
+  afterEach(async () => {
+    await rm(dataDir, { recursive: true })
+  })
+
+  const readSession = async (dir: string): Promise<SessionFile> =>
+    JSON.parse(await readFile(join(dir, 'session.json'), 'utf8'))
+
+  it('keeps the name recorded at the start when none is given at the finish', async () => {
+    const { dir } = await createSession(dataDir, { ...session, partnerName: 'Sam' })
+    await appendRound(dir, round)
+    await finishSession(dir, null)
+    expect((await readSession(dir)).partnerName).toBe('Sam')
+  })
+
+  it('records a name that arrived after the start', async () => {
+    const { dir } = await createSession(dataDir, session)
+    await appendRound(dir, round)
+    await finishSession(dir, 'Sam')
+    const saved = await readSession(dir)
+    expect(saved.partnerName).toBe('Sam')
+    // Nothing else in session.json changes
+    expect({ ...saved, partnerName: null }).toEqual(session)
+  })
+
+  it('stays null when no proctor name ever arrived', async () => {
+    const { dir } = await createSession(dataDir, session)
+    await appendRound(dir, round)
+    await finishSession(dir)
+    expect((await readSession(dir)).partnerName).toBeNull()
   })
 })

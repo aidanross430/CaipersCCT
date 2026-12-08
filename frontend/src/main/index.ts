@@ -210,6 +210,12 @@ app.whenReady().then(async () => {
 
   // IPC handles
 
+  // The proctor's name, from the last 'name' message (set by the partner link below). Kept in
+  // main so the renderer can ask for it after loading (the proctor sends it as soon as they're
+  // connected, which can be before the renderer subscribed), and so the session data records
+  // it from here, where the renderer can't alter it
+  let partnerName: string | null = null
+
   // The renderer asks for the options once, before showing the first page
   ipcMain.handle(IPC.optionsLoad, () => options)
 
@@ -228,7 +234,8 @@ app.whenReady().then(async () => {
       ...payload,
       appVersion: app.getVersion(),
       options,          // recorded by main, so the renderer can't forget or alter them
-      optionsHash: hash
+      optionsHash: hash,
+      partnerName       // likewise; updated at the finish if it arrives later
     })
     sessions.set(id, dir)
     return id
@@ -236,7 +243,7 @@ app.whenReady().then(async () => {
   ipcMain.handle(IPC.sessionFinish, async (_event, sessionId: string) => {
     const dir = sessionDir(sessionId)
     // Queued behind any round saves still in progress, so the CSVs include every round
-    await queue.run(sessionId, () => finishSession(dir))
+    await queue.run(sessionId, () => finishSession(dir, partnerName))
     sessions.delete(sessionId)
     queue.clear(sessionId)
   })
@@ -275,9 +282,6 @@ app.whenReady().then(async () => {
   }
   // Kept so a renderer that loads after a status change can still ask for it
   let partnerStatus: PartnerStatus | null = null
-  // The proctor's name, kept for the same reason: they send it as soon as they're connected,
-  // which can be before the renderer has loaded and subscribed
-  let partnerName: string | null = null
 
   // Sent to every window: there's only one, but on macOS it can be closed and reopened
   const push = (channel: string, value: unknown): void => {
