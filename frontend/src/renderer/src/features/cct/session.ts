@@ -19,13 +19,14 @@ export const initialSession: SessionData = {
     trialConfig: {
         designSeed: 0,
         perceivedPartner: 'ai',               // placeholders: replaced at START by perceivedPartner
-        actualPartner: 'llm'                  //   and actualPartner from Chat.config.json
+        actualPartner: 'llm',                 //   and actualPartner from Chat.config.json
+        blockOrder: ['solo', 'advised']       // placeholder: replaced at START by Design.config.json's blockOrder
     },
     roundConfigs: [],
     roundResponses: [],
     localDate: '',
     sessionStart: '',
-    block: 'solo'                       // Should first block always be solo?
+    block: 'solo'                       // placeholder: set at START to the first block in trialConfig.blockOrder
 }
 // Takes the current state of the session and changes it depending on the user's action
 export function sessionReducer(state: SessionData, action: SessionAction): SessionData {
@@ -39,7 +40,7 @@ export function sessionReducer(state: SessionData, action: SessionAction): Sessi
                 phase: 'task',
                 localDate: action.localDate,
                 sessionStart: action.sessionStart,
-                // If we want counterbalancing to blocks, add that here
+                block: action.trialConfig.blockOrder[0]
             }
         case "ROUND_COMPLETE":
             return {
@@ -60,7 +61,7 @@ export function sessionReducer(state: SessionData, action: SessionAction): Sessi
             return {
                 ...state,
                 phase: 'task',
-                block: state.block === 'solo' ? 'advised' : 'solo' 
+                block: state.trialConfig.blockOrder[1]
             }
     }        
 }

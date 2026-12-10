@@ -13,6 +13,7 @@ import { createHash } from 'crypto'
 import { join } from 'path'
 import {
   ADVICE_CONDITIONS,
+  BLOCK_ORDER_SETTINGS,
   DISPLAY_CONDITIONS,
   PARTNER_CONDITIONS,
   CONFIG_FILES,
@@ -127,7 +128,8 @@ const DESIGN_KEYS = [
   'lossCardCounts',
   'repititionsPerConditionPerBlock',
   'numFillerRoundsPerBlock',
-  'riggedLossCardWindow'
+  'riggedLossCardWindow',
+  'blockOrder'
 ]
 
 export function validateDesignConfig(value: unknown): string[] {
@@ -141,7 +143,8 @@ export function validateDesignConfig(value: unknown): string[] {
     lossCardCounts,
     repititionsPerConditionPerBlock,
     numFillerRoundsPerBlock,
-    riggedLossCardWindow
+    riggedLossCardWindow,
+    blockOrder
   } = value
 
   if (!isInt(totalCards) || totalCards < 2) problems.push(`totalCards must be a whole number of at least 2 (got ${show(totalCards)})`)
@@ -173,6 +176,10 @@ export function validateDesignConfig(value: unknown): string[] {
     if (riggedLossCardWindow > maxWindow) {
       problems.push(`riggedLossCardWindow can be at most ${maxWindow} with ${totalCards} cards and up to ${Math.max(...(lossCardCounts as number[]))} loss cards (got ${riggedLossCardWindow})`)
     }
+  }
+
+  if (!BLOCK_ORDER_SETTINGS.includes(blockOrder as never)) {
+    problems.push(`blockOrder must be one of ${BLOCK_ORDER_SETTINGS.map((o) => `"${o}"`).join(', ')} (got ${show(blockOrder)})`)
   }
 
   return problems

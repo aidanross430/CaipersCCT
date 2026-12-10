@@ -8,7 +8,7 @@ import { appendMessage, appendRound, checkWritable, createSession, finishSession
 
 const session: SessionFile = {
   participantId: 'P001',
-  trialConfig: { designSeed: 1, perceivedPartner: 'ai', actualPartner: 'llm' },
+  trialConfig: { designSeed: 1, perceivedPartner: 'ai', actualPartner: 'llm', blockOrder: ['solo', 'advised'] },
   roundConfigs: [
     {
       roundIndex: 0,
@@ -33,7 +33,8 @@ const session: SessionFile = {
       lossCardCounts: [1],
       repititionsPerConditionPerBlock: 1,
       numFillerRoundsPerBlock: 0,
-      riggedLossCardWindow: 1
+      riggedLossCardWindow: 1,
+      blockOrder: 'solo_first'
     },
     chat: {
       riskyFlips: 7,

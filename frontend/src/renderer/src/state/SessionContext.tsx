@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useReducer, useRef, useState, typ
 import { RoundResponse, SessionData, ChatMessage } from '../../../shared/types'
 import { sessionReducer, initialSession } from '../features/cct/session'
 import { useOptions } from './optionsContext'
-import { buildRoundConfigs } from '../features/cct/design'
+import { buildRoundConfigs, chooseBlockOrder } from '../features/cct/design'
 import { buildView, type LiveTask } from '../features/partner/view'
 
 
@@ -71,7 +71,8 @@ export function SessionProvider({ children }: {children: ReactNode}) {
             ...initialSession.trialConfig,
             designSeed: seed,
             perceivedPartner: options.chat.perceivedPartner,
-            actualPartner: options.chat.actualPartner
+            actualPartner: options.chat.actualPartner,
+            blockOrder: chooseBlockOrder(options.design.blockOrder)
         }
 
         try {

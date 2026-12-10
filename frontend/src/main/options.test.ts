@@ -120,6 +120,17 @@ describe('validateDesignConfig', () => {
     )
   })
 
+  it('accepts each blockOrder setting and rejects anything else', () => {
+    for (const blockOrder of ['solo_first', 'advised_first', 'random']) {
+      expect(validateDesignConfig({ ...valid, blockOrder })).not.toContainEqual(
+        expect.stringContaining('blockOrder must be')
+      )
+    }
+    expect(validateDesignConfig({ ...valid, blockOrder: 'solo-first' })).toContainEqual(
+      expect.stringContaining('blockOrder must be one of "solo_first", "advised_first", "random"')
+    )
+  })
+
   it('reports misspelled settings rather than ignoring them', () => {
     const misspelled: Record<string, unknown> = { ...valid, repetitionsPerCondition: 1 }
     delete misspelled.repititionsPerCondition

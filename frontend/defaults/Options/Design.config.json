@@ -5,5 +5,6 @@
     "lossCardCounts": [1, 2, 3],
     "repititionsPerConditionPerBlock": 1,
     "numFillerRoundsPerBlock": 5,
-    "riggedLossCardWindow": 5
+    "riggedLossCardWindow": 5,
+    "blockOrder": "solo_first"
 }

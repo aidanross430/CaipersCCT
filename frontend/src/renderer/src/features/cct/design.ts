@@ -1,7 +1,7 @@
 // Holds the logic for the creating each trials design -
 
-import type { RoundConfig } from '../../../../shared/types'
-import type { DesignConfig } from '../../../../shared/options'
+import type { BlockOrder, RoundConfig } from '../../../../shared/types'
+import type { BlockOrderSetting, DesignConfig } from '../../../../shared/options'
 
 // two blocks, one where the user plays solo and one where they are given advice between rounds
 export const NUM_BLOCKS = 2
@@ -66,6 +66,15 @@ export function placeLossCards(numberLossCards: number, totalCards: number, rng:
     return shuffle(positions, rng).slice(0, numberLossCards).sort((a, b) => a-b)
 }
 
+
+// Turns Design.config.json's blockOrder setting into this session's block order.
+// random is a coin flip, made apart from the design rng so the seed still rebuilds the same
+// rounds; the order chosen is stored in trialConfig.blockOrder, so it never needs rebuilding
+export function chooseBlockOrder(setting: BlockOrderSetting, random: () => number = Math.random): BlockOrder {
+  if (setting === 'solo_first') return ['solo', 'advised']
+  if (setting === 'advised_first') return ['advised', 'solo']
+  return random() < 0.5 ? ['solo', 'advised'] : ['advised', 'solo']
+}
 
 // Extra features I plan on later 
 

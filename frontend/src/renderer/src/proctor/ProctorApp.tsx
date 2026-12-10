@@ -49,7 +49,6 @@ export default function ProctorApp(): JSX.Element | null {
       name={name}
       onSend={window.proctorApi.send}
       onDisconnect={window.proctorApi.disconnect}
-      onShowInstructions={() => setShowInstructions('session')}
     />
   )
 }

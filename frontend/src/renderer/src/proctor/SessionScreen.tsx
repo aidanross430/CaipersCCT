@@ -12,7 +12,6 @@ type SessionScreenProps = {
   name: string // the name the participant sees, typed on the instructions screen
   onSend: (message: PartnerMessage) => void
   onDisconnect: () => void
-  onShowInstructions: () => void
 }
 
 // Joined a room: a status bar, then what the participant is doing and the chat.
@@ -22,8 +21,7 @@ export default function SessionScreen({
   view,
   name,
   onSend,
-  onDisconnect,
-  onShowInstructions
+  onDisconnect
 }: SessionScreenProps): JSX.Element {
   const connected = status.state === 'connected'
   // Same rule as the participant's screen: the chat is open during a round in the advised block,

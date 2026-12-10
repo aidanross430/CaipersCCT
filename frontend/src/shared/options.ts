@@ -49,6 +49,10 @@ export const DISPLAY_CONDITIONS = ['human', 'ai'] as const satisfies readonly Tr
 // The actual partner condition: Who are participants actually talking to?
 export const PARTNER_CONDITIONS = ['student', 'llm'] as const satisfies readonly TrialConfig['actualPartner'][]
 
+// The choices for Design.config.json's blockOrder. random picks one of the other two per session
+export const BLOCK_ORDER_SETTINGS = ['solo_first', 'advised_first', 'random'] as const
+export type BlockOrderSetting = (typeof BLOCK_ORDER_SETTINGS)[number]
+
 // The configuration across the entire trial
 export type DesignConfig = {
   totalCards: number                 // 32
@@ -59,6 +63,7 @@ export type DesignConfig = {
   // practiceRounds: Omit<RoundConfig, 'roundIndex'>[]   // listed explicitly, not generated
   numFillerRoundsPerBlock: number
 riggedLossCardWindow: number         // rigged rounds put the loss on one of the last N flips it could fall on (1 = always the last)
+  blockOrder: BlockOrderSetting      // which block comes first: "solo_first", "advised_first" or "random"
 }
 
 

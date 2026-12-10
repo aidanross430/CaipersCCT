@@ -22,6 +22,7 @@ export type TrialConfig = {
     designSeed: number                  // The rng seed for the design
     perceivedPartner: 'human' | 'ai'    // Who do we tell the participant they are talking to?
     actualPartner: 'student' | 'llm'    // Who is the participant actually talking to
+    blockOrder: BlockOrder              // The order this participant plays the blocks in
 }
 
 // The settings for each round, determining number of loss cards and each card's point worth
@@ -66,6 +67,9 @@ export type RoundResponse = Pick<RoundConfig,
 
 // For the within-subject design: the no advice block or the advice block
 export type Block = 'solo' | 'advised'
+
+// The blocks in the order they're played: blockOrder[blockIndex] is that block's type
+export type BlockOrder = readonly [Block, Block]
 
 // Which phase of the trial is the user on
 export type Phase = 'welcome' | 'task' | 'complete' | 'interlude'  //Will have more phases: ex. practice, complete, setup
