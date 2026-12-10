@@ -2,7 +2,7 @@
     "totalCards": 32,
     "gainAmounts": [10, 20, 30],
     "lossAmounts": [250, 500, 750],
-    "lossCardCounts": [1, 2, 3],
+    "lossCardCounts": [1, 2],
     "repititionsPerConditionPerBlock": 1,
     "numFillerRoundsPerBlock": 5,
     "riggedLossCardWindow": 5,

@@ -114,7 +114,7 @@ button {
 }
 .welcome p,
 .welcome li {
-  font-size: 17px;
+  font-size: 21px;
   line-height: 1.7;
   color: var(--body);
 }
@@ -125,12 +125,78 @@ button {
   margin: 0 0 28px;
   padding-left: 28px;
 }
+.welcome-images {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 8px 0 28px;
+}
+.welcome-images figure {
+  margin: 0;
+}
+.welcome-images img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 5px solid var(--line-strong);
+}
+/* A welcome page with text on the left and one picture on the right. Change the column
+   widths (text, picture) in grid-template-columns */
+.welcome-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 48px;
+  align-items: start;
+}
+.welcome-split-text > :last-child {
+  margin-bottom: 0;
+}
+.welcome-split-image {
+  margin: 0;
+}
+.welcome-split-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 3px solid var(--line-strong);
+}
+/* Welcome page only (CompletePage shares .welcome): fills the window exactly, the page content
+   scrolls in .welcome-body if it's too long, and the footer stays at the bottom */
+.welcome.welcome-flow {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 32px;
+}
+.welcome-body {
+  flex: 1;
+  min-height: 0; /* lets it shrink below its content so it can scroll */
+  overflow-y: auto;
+}
+.welcome-footer {
+  flex-shrink: 0;
+}
 .welcome .actions {
   display: flex;
   justify-content: flex-end;
   align-items: flex-end;
   gap: 16px;
   margin-top: 36px;
+}
+/* Back on the welcome pages: sized to sit beside Next/Begin, and without the
+   proctor bar's margin-left: auto, which would split it from the session status */
+.welcome .actions .btn-secondary {
+  margin-left: 0;
+  font-size: 16px;
+  padding: 13px 28px;
+}
+.welcome .welcome-page-count {
+  margin: 16px 0 0;
+  text-align: right;
+  font-size: 14px;
+  opacity: 0.7;
 }
 .pid-field {
   display: flex;
@@ -634,9 +700,16 @@ button {
   .welcome {
     padding: 72px 24px 48px;
   }
+  .welcome.welcome-flow {
+    padding-bottom: 24px;
+  }
   .welcome h1 {
     font-size: 36px;
     margin-bottom: 28px;
+  }
+  .welcome-images,
+  .welcome-split {
+    grid-template-columns: 1fr;
   }
   .trial {
     padding: 24px 16px 40px;

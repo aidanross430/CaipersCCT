@@ -118,7 +118,7 @@ function Activity({ view }: { view: ProctorView }): JSX.Element {
     case 'welcome':
       return <p className="proctor-note">The participant hasn&apos;t started the task yet.</p>
     case 'interlude':
-      return <p className="proctor-note">The participant is between blocks.</p>
+      return <p className="proctor-note">The participant is reading the introduction to the next block.</p>
     case 'complete':
       return <p className="proctor-note">The participant has finished the task.</p>
     case 'task':

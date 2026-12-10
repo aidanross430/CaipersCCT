@@ -37,7 +37,7 @@ export function sessionReducer(state: SessionData, action: SessionAction): Sessi
                 participantId: action.participantId,
                 trialConfig: action.trialConfig,
                 roundConfigs: action.roundConfigs,
-                phase: 'task',
+                phase: 'interlude',             // each block opens with its introduction page
                 localDate: action.localDate,
                 sessionStart: action.sessionStart,
                 block: action.trialConfig.blockOrder[0]
@@ -55,13 +55,15 @@ export function sessionReducer(state: SessionData, action: SessionAction): Sessi
         case "BLOCK_COMPLETE":
             return {
                 ...state,
-                phase: 'interlude'
+                phase: 'interlude',
+                // Switch now, so the interlude introduces the block that's about to start.
+                // The last round of the finished block was recorded before this, under the old block
+                block: state.trialConfig.blockOrder[1]
             }
         case "INTERLUDE_COMPLETE":
             return {
                 ...state,
-                phase: 'task',
-                block: state.trialConfig.blockOrder[1]
+                phase: 'task'
             }
     }        
 }
