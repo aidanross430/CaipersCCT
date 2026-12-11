@@ -10,7 +10,8 @@
   },
   "greeting": "Feel free to ask the assistant for help!",
   "readDelayMs": [600, 1500],
-  "typingDelayMs": [900, 1500],
+  "typingDelayMs": [900, 8000],
+  "typingMsPerChar": 15,
   "relayUrl": "",
   "minMessagesPerRound": { "participant": 1, "partner": 1 },
   "maxMessagesPerRound": { "participant": 6, "partner": 6 }

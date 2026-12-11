@@ -251,6 +251,20 @@ describe('validateChatConfig', () => {
       expect.stringContaining('readDelayMs must be [min, max]')
     )
   })
+
+  it('accepts typingMsPerChar of 0 or more, or left out', () => {
+    expect(validateChatConfig({ ...valid, typingMsPerChar: 30 })).toEqual([])
+    expect(validateChatConfig({ ...valid, typingMsPerChar: 0 })).toEqual([])
+    expect(validateChatConfig(valid)).toEqual([])
+  })
+
+  it('rejects a typingMsPerChar that is negative or not a number', () => {
+    for (const bad of [-1, '30', null]) {
+      expect(validateChatConfig({ ...valid, typingMsPerChar: bad })).toContainEqual(
+        expect.stringContaining('typingMsPerChar must be a number of 0 or more')
+      )
+    }
+  })
 })
 
 describe('validateTemplate', () => {

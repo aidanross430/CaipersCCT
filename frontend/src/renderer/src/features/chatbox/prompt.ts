@@ -8,8 +8,9 @@ import type { Options, Persona, PromptPlaceholder } from '../../../../shared/opt
 
 
 
-// Stops the entire session's chat history from accumulating in the prompt.
-const MAX_HISTORY = 20
+// Caps how much of the session's chat history goes into the prompt. With Chat.config.json's
+// maxMessagesPerRound (6 + 6) this covers about eight full rounds
+const MAX_HISTORY = 100
 
 // Where the participant is in the round being played, when they sent their message. The chat
 // is open mid-round, so the partner should know how far they've got, whatever the advice is
@@ -74,15 +75,20 @@ function fillTemplate(template: string, values: Record<string, string | number>)
 }
 
 // Converts the chat history into a format useable by the LLM
-// Only this round's messages are sent. Each round has new cards, point values and
-// advice, so earlier rounds' numbers would only tempt the model to compare or "correct"
-// itself; leaving them out also keeps every round's advice delivered the same way
-function toTurns(history: ChatMessage[], roundIndex: number): ChatTurn[] {
-  const thisRound = history.filter((m) => m.roundIndex === roundIndex)
-  const turns: ChatTurn[] = thisRound.slice(-MAX_HISTORY).map((m) => ({
-    role: m.sender === 'participant' ? 'user' : 'assistant',
-    content: m.text
-  }))
+// The whole session is one conversation, so every round's messages are sent (the last
+// MAX_HISTORY of them). Each participant message is labelled with its round, so the model can
+// tell earlier rounds' talk (different cards and point values) from this one's; only the
+// round's numbers in the system prompt apply now. The label is only in the prompt, never
+// shown or saved
+export function toTurns(history: ChatMessage[], roundIndex: number): ChatTurn[] {
+  const turns: ChatTurn[] = history
+    .filter((m) => m.sender !== 'system' && m.roundIndex <= roundIndex)
+    .slice(-MAX_HISTORY)
+    .map((m) =>
+      m.sender === 'participant'
+        ? { role: 'user', content: `[Round ${m.roundIndex + 1}] ${m.text}` }
+        : { role: 'assistant', content: m.text }
+    )
   // The API requires the conversation to start with a user turn. Trimming can leave a
   // partner message first, so drop any leading ones
   while (turns.length > 0 && turns[0].role === 'assistant') turns.shift()

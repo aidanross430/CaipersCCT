@@ -3,10 +3,15 @@ import { MAX_MESSAGE_LENGTH } from '../../../shared/partner/protocol'
 import type { ChatMessage } from '../../../shared/types'
 import { messagesLeft, type MessageLimitCount } from '../../../shared/messageCounts'
 import MessageLimit from '../components/chat/MessageLimit'
+import RoundDivider from '../components/chat/RoundDivider'
+import { chatTimeline } from '../components/chat/chatTimeline'
 
 type ProctorChatProps = {
-  messages: ChatMessage[] // this round's messages, from the view: the participant app is the writer
+  messages: ChatMessage[] // the session's messages so far, from the view: the participant app is the writer
   open: boolean // during a round in the advised block, until it ends, as for the participant
+  // The round on the participant's screen in the advised block (null between rounds and outside
+  // the block): its divider shows from the start of the round, as for the participant
+  currentRound: number | null
   connected: boolean // messages are dropped by the link otherwise
   // The proctor's messages this round, out of maxMessagesPerRound.partner (null: no maximum).
   // Reaching it disables sending; the participant app enforces it too
@@ -28,6 +33,7 @@ const TYPING_IDLE_MS = 3_000
 export default function ProctorChat({
   messages,
   open,
+  currentRound,
   connected,
   messageLimit,
   messagesNeeded,
@@ -72,7 +78,7 @@ export default function ProctorChat({
   useEffect(() => {
     const list = listRef.current
     if (list) list.scrollTop = list.scrollHeight
-  }, [messages.length])
+  }, [messages.length, currentRound])
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault() // stop the form from reloading the page
@@ -90,29 +96,29 @@ export default function ProctorChat({
       <h2 id="proctor-chat-title">Chat with the participant</h2>
 
       <div className="messages" ref={listRef} aria-live="polite">
-        {shown.length === 0 && (
-          <p className="typing-status">
-            {open
-              ? 'No messages this round yet.'
-              : 'The chat opens during rounds in the advised block.'}
-          </p>
-        )}
-        {shown.map((m, i) =>
-          m.sender === 'participant' ? (
-            <div key={i} className="msg-in">
+        {chatTimeline(shown, currentRound, null).map((item) =>
+          item.kind === 'divider' ? (
+            <RoundDivider key={`round-${item.roundIndex}`} roundIndex={item.roundIndex} />
+          ) : item.message.sender === 'participant' ? (
+            <div key={item.key} className="msg-in">
               <div className="avatar" aria-hidden="true">
                 P
               </div>
               <div>
                 <div className="name">Participant</div>
-                <div className="bubble-in">{m.text}</div>
+                <div className="bubble-in">{item.message.text}</div>
               </div>
             </div>
           ) : (
-            <div key={i} className="bubble-out">
-              {m.text}
+            <div key={item.key} className="bubble-out">
+              {item.message.text}
             </div>
           )
+        )}
+        {shown.length === 0 && (
+          <p className="typing-status">
+            {open ? 'No messages yet.' : 'The chat opens during rounds in the advised block.'}
+          </p>
         )}
       </div>
 

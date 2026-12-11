@@ -501,6 +501,22 @@ button {
   padding: 7px 12px;
   border-radius: 8px 8px 0 8px;
 }
+/* "Round 3" between one round's messages and the next, since the chat spans the session */
+.round-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+.round-divider::before,
+.round-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid currentColor;
+  opacity: 0.4;
+}
 .typing-status {
   margin: 0;
   font-size: 13px;

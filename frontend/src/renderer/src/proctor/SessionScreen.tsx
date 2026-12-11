@@ -33,6 +33,12 @@ export default function SessionScreen({
     view.block === 'advised' &&
     view.round !== null &&
     !view.round.roundEnded
+  // The round on the participant's screen, ended or not (their chat panel is still up), so its
+  // divider shows from the start of the round
+  const chatRound =
+    view !== null && view.phase === 'task' && !view.betweenRounds && view.block === 'advised'
+      ? (view.round?.config.roundIndex ?? null)
+      : null
 
   return (
     <main className="trial proctor">
@@ -64,6 +70,7 @@ export default function SessionScreen({
             <ProctorChat
               messages={view.chat}
               open={chatOpen}
+              currentRound={chatRound}
               connected={connected}
               messageLimit={
                 view.limits.max ? { sent: view.counts.partner, max: view.limits.max.partner } : null

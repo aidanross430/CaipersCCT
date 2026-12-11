@@ -3,11 +3,15 @@ import type { ChatMessage } from '../../../../shared/types'
 import type { Persona } from '../../../../shared/options'
 import { messagesLeft, type MessageLimitCount } from '../../../../shared/messageCounts'
 import MessageLimit from './MessageLimit'
+import RoundDivider from './RoundDivider'
+import { chatTimeline } from './chatTimeline'
 
 type ChatPanelProps = {
   persona: Persona
   greeting: string
-  messages: ChatMessage[]
+  messages: ChatMessage[] // the whole session's conversation; earlier rounds stay above, scrollable
+  currentRound: number // the round being played: its divider shows from the start of the round
+  firstRound: number // the advised block's first round, where the dividers start
   partnerTyping: boolean
   disabled: boolean // e.g. once the round has ended, since no reply would come
   // How many messages the participant has sent this round, out of maxMessagesPerRound.participant.
@@ -23,6 +27,8 @@ export default function ChatPanel({
   persona,
   greeting,
   messages,
+  currentRound,
+  firstRound,
   partnerTyping,
   error,
   disabled: roundClosed,
@@ -38,7 +44,7 @@ export default function ChatPanel({
   useEffect(() => {
     const list = listRef.current
     if (list) list.scrollTop = list.scrollHeight
-  }, [messages.length, partnerTyping, error])
+  }, [messages.length, currentRound, partnerTyping, error])
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault() // stop the form from reloading the page
@@ -53,13 +59,15 @@ export default function ChatPanel({
 
       <div className="messages" ref={listRef} aria-live="polite">
         <IncomingMessage persona={persona} text={greeting} />
-        {messages.map((m, i) =>
-          m.sender === 'participant' ? (
-            <div key={i} className="bubble-out">
-              {m.text}
+        {chatTimeline(messages, currentRound, firstRound).map((item) =>
+          item.kind === 'divider' ? (
+            <RoundDivider key={`round-${item.roundIndex}`} roundIndex={item.roundIndex} />
+          ) : item.message.sender === 'participant' ? (
+            <div key={item.key} className="bubble-out">
+              {item.message.text}
             </div>
           ) : (
-            <IncomingMessage key={i} persona={persona} text={m.text} />
+            <IncomingMessage key={item.key} persona={persona} text={item.message.text} />
           )
         )}
         {partnerTyping && <p className="typing-status">{persona.name} is typing...</p>}
@@ -110,3 +118,4 @@ function IncomingMessage({ persona, text }: { persona: Persona; text: string }):
     </div>
   )
 }
+

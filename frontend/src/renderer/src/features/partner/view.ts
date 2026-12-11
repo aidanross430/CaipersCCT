@@ -12,7 +12,7 @@ export type LiveTask = {
   round: LiveRound | null                         // Task's RoundState fits (it has more fields)
   betweenRounds: boolean
   upcoming: { round: RoundConfig; advice: Pick<Advice, 'condition'> } | null
-  chat: ChatMessage[]                             // this round's messages
+  chat: ChatMessage[]                             // the session's chat so far, every round
   counts: MessageCounts                           // this round's message counts, from useChat
   limits: MessageLimits                           // the per-round bounds from Chat.config.json
 }

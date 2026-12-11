@@ -195,6 +195,7 @@ const CHAT_KEYS = [
   'greeting',
   'readDelayMs',
   'typingDelayMs',
+  'typingMsPerChar',
   'relayUrl',
   'minMessagesPerRound',
   'maxMessagesPerRound'
@@ -213,6 +214,7 @@ export function validateChatConfig(value: unknown): string[] {
     greeting,
     readDelayMs,
     typingDelayMs,
+    typingMsPerChar,
     relayUrl,
     minMessagesPerRound,
     maxMessagesPerRound
@@ -252,6 +254,10 @@ export function validateChatConfig(value: unknown): string[] {
   if (typeof greeting !== 'string') problems.push(`greeting must be text (got ${show(greeting)})`)
   problems.push(...delayRange('readDelayMs', readDelayMs))
   problems.push(...delayRange('typingDelayMs', typingDelayMs))
+  // Optional: left out, the typing delay is random within typingDelayMs
+  if (typingMsPerChar !== undefined && (typeof typingMsPerChar !== 'number' || !Number.isFinite(typingMsPerChar) || typingMsPerChar < 0)) {
+    problems.push(`typingMsPerChar must be a number of 0 or more, milliseconds per character (got ${show(typingMsPerChar)})`)
+  }
 
   // Both optional: left out means no minimum / no maximum
   const minProblems = messageCountsProblems('minMessagesPerRound', minMessagesPerRound)

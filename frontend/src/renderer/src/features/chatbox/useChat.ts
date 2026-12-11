@@ -27,7 +27,7 @@ export type UseChatOptions = {
 
 // What does the chat send back to the task page
 export type UseChat = {
-  messages: ChatMessage[]
+  messages: ChatMessage[] // the whole session's conversation, every round in order
   counts: MessageCounts   // messages each side has sent this round (zeros while the chat is closed)
   minimumMet: boolean     // both sides have sent Chat.config.json's minMessagesPerRound this round (true while closed)
   partnerTyping: boolean
@@ -37,8 +37,8 @@ export type UseChat = {
 
 // Connects the pure chat logic (conversation.ts, advice.ts) to React: keeps the message
 // list and waits a "typing" delay before each reply. The chat happens during a round (advised
-// block only), beside the cards, and starts empty each round; a reply that arrives after the
-// participant has left that round is dropped.
+// block only), beside the cards, and is one conversation across all rounds; a reply that
+// arrives after the participant has left that round is dropped.
 // Call it from a component that stays mounted for the whole task (Task), so replies still
 // pending when a round changes can be recognised as stale.
 export function useChat(options: UseChatOptions,): UseChat {
@@ -114,11 +114,12 @@ export function useChat(options: UseChatOptions,): UseChat {
       void requestPartnerReply(
         {
           chatReply: window.api.chatReply,
-          // requestPartnerReply waits this out as the minimum typing time. Adding the read
-          // delay means a fast reply still shows "is typing..." for a moment first
-          sleep: (ms) => new Promise((resolve) => setTimeout(resolve, readDelay + ms))
+          sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+          now: () => performance.now()
         },
-        { ...options, round, history }
+        // requestPartnerReply holds the reply until the read delay plus its typing time (based
+        // on the reply's length) have passed, so a fast reply still shows "is typing..." first
+        { ...options, round, history, readDelay }
       )
         // requestPartnerReply turns API errors into a 'failed' outcome itself, but anything
         // thrown outside that (e.g. a template typo in buildPrompt) would otherwise leave
@@ -211,8 +212,8 @@ export function useChat(options: UseChatOptions,): UseChat {
     })
   }, [actualPartner])
 
-  // The chat shows only the current round: it starts empty each round. Every message is
-  // still kept in state and saved to disk; this only changes what's displayed
+  // The chat is one conversation for the whole session: every round's messages stay in the list,
+  // so the participant can scroll back. Limits, the typing indicator and errors stay per round
   const currentRound = options.round?.roundIndex
   const sentThisRound = state.lastSendRound === currentRound
 
@@ -221,14 +222,11 @@ export function useChat(options: UseChatOptions,): UseChat {
   useEffect(() => {
     if (actualPartner === 'student') dispatch({ type: 'PARTNER_TYPING', isTyping: false })
   }, [actualPartner, currentRound])
-  // Memoized so the list only changes when a message does: Task passes it to an effect (the
-  // proctor view), and a new array every render would re-run that effect every render
-  const messages = useMemo(
-    () => state.messages.filter((m) => m.roundIndex === currentRound),
-    [state.messages, currentRound]
-  )
+  // state.messages only changes when a message is added, so Task's proctor-view effect (which
+  // depends on it) doesn't re-run every render. System records are never put in state
+  const messages = state.messages
   // How many messages each side has sent this round, for the proctor view and message limits.
-  // messages already holds only this round; a closed chat has none, so it counts as zeros
+  // A closed chat counts as zeros
   const counts = useMemo(
     () => (currentRound === undefined ? { participant: 0, partner: 0 } : countMessages(messages, currentRound)),
     [messages, currentRound]

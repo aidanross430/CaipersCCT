@@ -84,7 +84,13 @@ export type ChatConfig = {
     personas: Record<'human' | 'ai', Persona>
     greeting: string                            // first message shown in the chat
     readDelayMs: [number, number]               // "is typing..." appears after a random delay in this range, as if reading the message first
-    typingDelayMs: [number, number]             // then the reply appears no sooner than a further random delay in this range
+    // Then "is typing..." shows for this long before the reply appears (longer if the reply
+    // itself takes longer to arrive). With typingMsPerChar, it's the reply's length times that,
+    // kept within this [min, max]; without it, a random time in this range
+    typingDelayMs: [number, number]
+    // Milliseconds of "typing" per character of the LLM's reply, so longer replies take longer.
+    // Optional: missing means typingDelayMs is a random delay instead
+    typingMsPerChar?: number
     // The relay that carries the chat to the proctor, e.g. "wss://relay.example.org/v1".
     // Needed only when actualPartner is "student"; may be missing or "" otherwise.
     // Its access key is in relay-key.txt (relayKey.ts), never here

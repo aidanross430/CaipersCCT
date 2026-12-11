@@ -12,6 +12,7 @@ export type ReplyOutcome =
 export type ReplyDeps = {
   chatReply: (request: ChatRequest) => Promise<ChatResult>
   sleep: (ms: number) => Promise<void>        // passed in so tests can skip real waiting
+  now: () => number                           // milliseconds, e.g. performance.now; passed in for tests
 }
 
 export type ReplyInput = {
@@ -22,6 +23,7 @@ export type ReplyInput = {
   persona: Persona
   totalScoreBefore: number
   progress: RoundProgress                     // the round as it stood when the message was sent
+  readDelay: number                           // ms the partner "reads" before "is typing..." shows
   history: ChatMessage[]                      // includes the message just sent
   chat: ChatConfig                            // from Chat.config.json
   prompts: Options['prompts']                 // the templates from Options/
@@ -32,15 +34,15 @@ export type ReplyInput = {
 export async function requestPartnerReply(deps: ReplyDeps, input: ReplyInput): Promise<ReplyOutcome> {
   const request = buildPrompt({ ...input, totalScore: input.totalScoreBefore })
 
+  const startedAt = deps.now()
   let result: ChatResult
   try {
-    ;[result] = await Promise.all([
-      withTimeout(deps.chatReply(request), REPLY_TIMEOUT_MS),
-      deps.sleep(typingDelay(input.chat.typingDelayMs))
-    ])
+    result = await withTimeout(deps.chatReply(request), REPLY_TIMEOUT_MS)
   } catch (err) {
     return { kind: 'failed', error: (err as Error).message }
   }
+  const remaining = input.readDelay + typingTime(result.text, input.chat) - (deps.now() - startedAt)
+  if (remaining > 0) await deps.sleep(remaining)
 
   // TODO: checkReply(result.text) once replyCheck.ts exists → { kind: 'failed', ... }
   return {
@@ -73,8 +75,11 @@ export function toProctorMessage(
   }
 }
 
-function typingDelay([min, max]: [number, number]): number {
-  return min + Math.random() * (max - min)
+// How long "is typing..." shows for this reply, depending 
+export function typingTime(text: string, chat: Pick<ChatConfig, 'typingDelayMs' | 'typingMsPerChar'>): number {
+  const [min, max] = chat.typingDelayMs
+  if (chat.typingMsPerChar === undefined) return min + Math.random() * (max - min)
+  return Math.min(Math.max(text.length * chat.typingMsPerChar, min), max)
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {

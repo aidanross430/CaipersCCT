@@ -39,8 +39,8 @@ export default function Task(): JSX.Element | null {
     config ? startRound(config, performance.now()) : null
   )
 
-  // The chat sits beside the cards during a round, in the advised block only, and starts empty
-  // each round. It's open from the round's first card until the participant leaves it (Next
+  // The chat sits beside the cards during a round, in the advised block only, and is one
+  // conversation across every round (earlier rounds stay scrollable above). It's open from the round's first card until the participant leaves it (Next
   // round / Stop): once the round has ended the panel stays visible but can't send. On the
   // break screen it gets no round, so a reply still pending is discarded instead of saved.
   // `round` still holds the finished round for a moment after it's recorded, so it's matched
@@ -146,6 +146,10 @@ export default function Task(): JSX.Element | null {
 
   // The chat is only shown in the advised block
   const showChat = session.block === 'advised'
+  // Where the chat's round dividers start: this block's first round (roundIndex runs across both
+  // blocks). The chat only shows in the advised block, so this is the advised block's
+  const blockFirstRound =
+    session.roundConfigs.find((c) => c.blockIndex === config.blockIndex)?.roundIndex ?? config.roundIndex
 
   // In the advised block, Stop waits until both sides have sent minMessagesPerRound. Rounds
   // that end on a flip (a loss card, or every gain card) still move on regardless
@@ -189,6 +193,8 @@ export default function Task(): JSX.Element | null {
             persona={persona}
             greeting={chatConfig.greeting}
             messages={chat.messages}
+            currentRound={config.roundIndex}
+            firstRound={blockFirstRound}
             partnerTyping={chat.partnerTyping}
             error={chat.error}
             disabled={round.roundEnded}
