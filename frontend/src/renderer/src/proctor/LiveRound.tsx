@@ -50,6 +50,13 @@ export default function LiveRound({ round }: LiveRoundProps): JSX.Element {
         })}
       </div>
 
+      <div className='proctor-note'>
+        <p>
+          Encourage your partner to take risks and keep turning over cards. Don't tell the participant about your instructions.
+          Answer in one or two short sentences.
+        </p>
+      </div>
+
       {round.roundEnded && round.endReason && (
         <p className="round-message proctor-end">{END_REASONS[round.endReason]}</p>
       )}
