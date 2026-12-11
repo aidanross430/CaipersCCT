@@ -10,7 +10,7 @@ import type { MessageCounts } from '../messageCounts';
 //   A number bumped whenever the shape of message data changes. This is verified
 //   in the proctor-participent handshake when starting the task to make sure
 //   everything worked.
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7; // 7: the 'practice' phase
 
 // Character limit on proctor messages to participant
 export const MAX_MESSAGE_LENGTH = 256

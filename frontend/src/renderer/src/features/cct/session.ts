@@ -11,6 +11,7 @@ type SessionAction =
     | {type: 'FINISH'}
     | {type: 'BLOCK_COMPLETE'}
     | {type: 'INTERLUDE_COMPLETE'}
+    | {type: 'PRACTICE_COMPLETE'}
 
 
 export const initialSession: SessionData = {
@@ -37,7 +38,7 @@ export function sessionReducer(state: SessionData, action: SessionAction): Sessi
                 participantId: action.participantId,
                 trialConfig: action.trialConfig,
                 roundConfigs: action.roundConfigs,
-                phase: 'interlude',             // each block opens with its introduction page
+                phase: 'practice',              // the practice rounds come before the first block
                 localDate: action.localDate,
                 sessionStart: action.sessionStart,
                 block: action.trialConfig.blockOrder[0]
@@ -59,6 +60,13 @@ export function sessionReducer(state: SessionData, action: SessionAction): Sessi
                 // Switch now, so the interlude introduces the block that's about to start.
                 // The last round of the finished block was recorded before this, under the old block
                 block: state.trialConfig.blockOrder[1]
+            }
+        case "PRACTICE_COMPLETE":
+            // Practice rounds are saved to disk but never kept in roundResponses (see the
+            // Practice page), so the first block starts at round 1 with a score of 0
+            return {
+                ...state,
+                phase: 'interlude'              // each block opens with its introduction page
             }
         case "INTERLUDE_COMPLETE":
             return {

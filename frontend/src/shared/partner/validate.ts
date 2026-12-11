@@ -98,7 +98,7 @@ export function parseToProctor(raw: string): ParseResult<ToProctor> {
 }
 
 // Typed as Record<Phase, true> so adding a phase without listing it here is a compile error
-const PHASES = { welcome: true, task: true, complete: true, interlude: true } satisfies Record<
+const PHASES = { welcome: true, practice: true, task: true, complete: true, interlude: true } satisfies Record<
   Phase,
   true
 >

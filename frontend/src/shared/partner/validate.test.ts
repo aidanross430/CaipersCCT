@@ -141,7 +141,7 @@ describe('parseToProctor', () => {
     expect(parseToProctor(send({ type: 'view', view: { ...view, chat: undefined } })).ok).toBe(
       false
     )
-    expect(parseToProctor(send({ type: 'view', view: { ...view, phase: 'practice' } })).ok).toBe(
+    expect(parseToProctor(send({ type: 'view', view: { ...view, phase: 'setup' } })).ok).toBe(
       false
     )
     expect(parseToProctor(send({ type: 'view', view: { ...view, roundNumber: '3' } })).ok).toBe(

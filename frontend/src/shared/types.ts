@@ -56,7 +56,12 @@ export type RoundEndReason = 'stopped' | 'loss' | 'allGainsRevealed'
 // outcome: a session that ends early still has everything needed to analyse its rounds
 export type RoundResponse = Pick<RoundConfig,
     'roundIndex' | 'blockIndex' | 'roundType' | 'gainAmount' | 'lossAmount' | 'numberLossCards' | 'fillerLossPositions' | 'riggedLossFlip'> & {
-    block: Block               // Was this round played in the solo or advised block?
+    block: Block               // Was this round played in the solo or advised block? Practice rounds are 'solo'
+    // A practice round, played before the first block. Practice rounds have their own roundIndex
+    // (0, 1, ...) and blockIndex -1, and their own trialScore that starts from 0, so they never
+    // touch the main rounds' numbers or the final score. Missing in sessions recorded before
+    // practice rounds existed: read it as false
+    practice: boolean
     flips: CardFlip[]          // The set of flip data
     endReason: RoundEndReason  // Why did the round end?
     actualLossFlip: number | null  // The flip the participant actually lost on (both round types); null if they never hit a loss
@@ -72,7 +77,8 @@ export type Block = 'solo' | 'advised'
 export type BlockOrder = readonly [Block, Block]
 
 // Which phase of the trial is the user on
-export type Phase = 'welcome' | 'task' | 'complete' | 'interlude'  //Will have more phases: ex. practice, complete, setup
+// welcome -> practice -> interlude (block 1) -> task -> interlude (block 2) -> task -> complete
+export type Phase = 'welcome' | 'practice' | 'task' | 'complete' | 'interlude'
 
 // The user's sessionData
 export type SessionData = {

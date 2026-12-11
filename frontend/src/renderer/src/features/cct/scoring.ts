@@ -94,7 +94,13 @@ export function stopRound(state: RoundState): RoundState {
 }
 
 // Converts a completed round state into a RoundResponse.
-export function toRoundResponse(state: RoundState, trialScoreBefore: number, block: Block): RoundResponse {
+// practice: a practice round (Practice page); trialScoreBefore is then the practice total so far
+export function toRoundResponse(
+    state: RoundState,
+    trialScoreBefore: number,
+    block: Block,
+    practice = false
+): RoundResponse {
     // Error if the round isn't finished
     if (!state.roundEnded || state.endReason === null) {
         throw new Error(`Round ${state.config.roundIndex} is not over yet.`)
@@ -110,6 +116,7 @@ export function toRoundResponse(state: RoundState, trialScoreBefore: number, blo
         roundIndex: config.roundIndex,
         blockIndex: config.blockIndex,
         block,
+        practice,
         roundType: config.roundType,
         gainAmount: config.gainAmount,
         lossAmount: config.lossAmount,

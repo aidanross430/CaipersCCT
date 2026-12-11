@@ -107,12 +107,24 @@ function Summary({ view }: { view: ProctorView }): JSX.Element {
   return (
     <div className="info proctor-summary">
       <div className="info-row">
+        {/* Practice rounds aren't counted in roundNumber or trialScore; the board shows their score */}
+        {view.phase === 'practice' ? (
+          <span>Practice rounds</span>
+        ) : (
+          <>
+            <span>
+              Round {round} of {view.totalRounds}
+            </span>
+            <span>Total score: {view.trialScore}</span>
+          </>
+        )}
         <span>
-          Round {round} of {view.totalRounds}
-        </span>
-        <span>Total score: {view.trialScore}</span>
-        <span>
-          {view.block === 'advised' ? 'Advised block (chat on breaks)' : 'Solo block (no chat)'}
+          {/* During practice, block is already set to the first block, which hasn't started */}
+          {view.phase === 'practice'
+            ? 'No chat'
+            : view.block === 'advised'
+              ? 'Advised block (chat on breaks)'
+              : 'Solo block (no chat)'}
         </span>
       </div>
     </div>
@@ -126,6 +138,9 @@ function Activity({ view }: { view: ProctorView }): JSX.Element {
       return <p className="proctor-note">The participant hasn&apos;t started the task yet.</p>
     case 'interlude':
       return <p className="proctor-note">The participant is reading the introduction to the next block.</p>
+    case 'practice':
+      if (!view.betweenRounds) return <LiveRound round={view.round} />
+      return <p className="proctor-note">The participant is on the break between practice rounds.</p>
     case 'complete':
       return <p className="proctor-note">The participant has finished the task.</p>
     case 'task':

@@ -14,6 +14,8 @@ type SessionContextValue = {
     session: SessionData,
     startSession: (participantId: string) => void
     completeRound: (response: RoundResponse) => void
+    savePracticeRound: (response: RoundResponse) => void  // saves a practice round to disk only
+    completePractice: () => void                          // practice is over: on to the first block
     finishSession: () => void
     completeBlock: () => void
     completeInterlude: () => void
@@ -94,6 +96,20 @@ export function SessionProvider({ children }: {children: ReactNode}) {
         }
         window.api.saveRound(id, response).catch((err) => setSaveError(err.message))
     }
+    // A practice round goes to rounds.jsonl like any other (its practice flag sets it apart), but
+    // not into session.roundResponses: Task counts those for the round number, the block
+    // boundaries and the total score, none of which practice may change
+    const savePracticeRound = (response: RoundResponse): void => {
+        const id = sessionIdRef.current
+        if (!id) {
+            setSaveError('No active session, practice round not saved')
+            return
+        }
+        window.api.saveRound(id, response).catch((err) => setSaveError(err.message))
+    }
+    const completePractice = (): void => {
+        dispatch({ type: 'PRACTICE_COMPLETE' })
+    }
     const finishSession = (): void => {
         dispatch({ type: 'FINISH'})
         const id = sessionIdRef.current
@@ -116,7 +132,7 @@ export function SessionProvider({ children }: {children: ReactNode}) {
     }
 
     return (
-        <SessionContext.Provider value={{session, startSession, completeRound, finishSession, completeBlock, completeInterlude, saveMessage, saveError, setLiveTask, partnerName}}>
+        <SessionContext.Provider value={{session, startSession, completeRound, savePracticeRound, completePractice, finishSession, completeBlock, completeInterlude, saveMessage, saveError, setLiveTask, partnerName}}>
             {children}
         </SessionContext.Provider>
     )

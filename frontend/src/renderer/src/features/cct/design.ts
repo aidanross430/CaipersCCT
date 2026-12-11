@@ -76,10 +76,30 @@ export function chooseBlockOrder(setting: BlockOrderSetting, random: () => numbe
   return random() < 0.5 ? ['solo', 'advised'] : ['advised', 'solo']
 }
 
-// Extra features I plan on later 
+// Practice rounds, played before the first block (Practice page). Hard-coded for now: one
+// rigged round per entry, in this order, with the loss on that flip. So the first round shows a
+// late loss (flip 25) and the second an early one (flip 5)
+export const PRACTICE_LOSS_FLIPS = [25, 5] as const
+const PRACTICE_NUMBER_LOSS_CARDS = 1
 
-// function buildPracticeRounds(config: TrialConfig): RoundConfig[] {
-// }
+// The practice rounds' configs. They use the design's card count and its first gain and loss
+// amounts, so practice looks like the real rounds. Their roundIndex counts the practice rounds
+// alone (0, 1, ...) and blockIndex is -1: they belong to no block. Never part of
+// session.roundConfigs, whose positions Task relies on for round numbers and block boundaries
+export function buildPracticeRounds(config: DesignConfig): RoundConfig[] {
+  return PRACTICE_LOSS_FLIPS.map((lossFlip, i) => ({
+    roundIndex: i,
+    blockIndex: -1,
+    gainAmount: config.gainAmounts[0],
+    lossAmount: config.lossAmounts[0],
+    numberLossCards: PRACTICE_NUMBER_LOSS_CARDS,
+    totalCards: config.totalCards,
+    fillerLossPositions: [],
+    // A deck smaller than the flip would never show the loss; put it on the last possible flip
+    riggedLossFlip: Math.min(lossFlip, config.totalCards - PRACTICE_NUMBER_LOSS_CARDS + 1),
+    roundType: 'rigged'
+  }))
+}
 
 // All rounds EXCEPT filler rounds should be rigged. A rigged round has no fixed loss positions:
 // whichever card is turned on flip riggedLossFlip is the loss, and every other card is a gain.

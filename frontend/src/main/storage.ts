@@ -79,15 +79,18 @@ function buildRoundsCsv(session: SessionFile, rounds: RoundResponse[], messages:
 
     // Builds out the csv header
     const header = [
-        'participantId', 'roundIndex', 'blockIndex', 'block', 'roundType', 'gainAmount', 'lossAmount',
+        'participantId', 'roundIndex', 'blockIndex', 'block', 'practice', 'roundType', 'gainAmount', 'lossAmount',
         'numberLossCards', 'fillerLossPositions', 'riggedLossFlip', 'actualLossFlip', 'endReason',
         'gainCardsFlipped', 'roundScore', 'trialScore', 'participantMessages', 'partnerMessages'
     ]
 
     const rows = rounds.map((r) => {
-      const { participant, partner } = countsFor(counts, r.roundIndex)
+      // Practice rounds have no chat, and their roundIndex restarts at 0, so looking them up
+      // would pick up the real round 0's messages
+      const practice = r.practice === true // missing in sessions recorded before practice existed
+      const { participant, partner } = practice ? { participant: 0, partner: 0 } : countsFor(counts, r.roundIndex)
       return [
-        session.participantId, r.roundIndex, r.blockIndex, r.block, r.roundType, r.gainAmount, r.lossAmount,
+        session.participantId, r.roundIndex, r.blockIndex, r.block, practice, r.roundType, r.gainAmount, r.lossAmount,
         r.numberLossCards, r.fillerLossPositions.join(' '), r.riggedLossFlip, r.actualLossFlip, r.endReason,
         r.gainCardsFlipped, r.roundScore, r.trialScore, participant, partner
       ]
@@ -100,13 +103,13 @@ function buildRoundsCsv(session: SessionFile, rounds: RoundResponse[], messages:
 // Builds out a csv file indicating each flip within a round
 function buildFlipsCsv(session: SessionFile, rounds: RoundResponse[]): string {
     const header = [
-        'participantId', 'roundIndex', 'flipIndex', 'cardPosition', 'outcome',
+        'participantId', 'roundIndex', 'practice', 'flipIndex', 'cardPosition', 'outcome',
         'roundScoreAfterFlip', 'msSincePreviousFlip'
     ]
 
     const rows = rounds.flatMap((r) =>
         r.flips.map((f) => [
-        session.participantId, r.roundIndex, f.flipIndex, f.cardPosition, f.outcome,
+        session.participantId, r.roundIndex, r.practice === true, f.flipIndex, f.cardPosition, f.outcome,
         f.roundScoreAfterFlip, f.msSincePreviousFlip
         ])
     )

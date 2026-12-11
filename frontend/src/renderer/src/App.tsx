@@ -12,11 +12,13 @@ import Task from './pages/Task'
 import CompletePage from './pages/CompletePage'
 import SaveErrorBanner from './components/SaveErrorBanner'
 import InterludePage from './pages/Interlude'
+import PracticePage from './pages/Practice'
 
 // phaseToPath converts the SessionProvider's current phase into url paths.
 // Typed as Record<Phase, string> so adding a phase without a path is a compile error
 const phaseToPath: Record<Phase, string> = {
   welcome: '/',
+  practice: '/practice',
   task: '/task',
   complete: '/complete',
   interlude: '/interlude'
@@ -45,6 +47,7 @@ export default function App(): JSX.Element {
         <PhaseGuard>
           <Routes>
             <Route path="/" element={<WelcomePage />} />
+            <Route path="/practice" element={<PracticePage />} />
             <Route path="/task" element={<Task />} />
             <Route path="/complete" element={<CompletePage />} />
             <Route path="/interlude" element={<InterludePage />} />

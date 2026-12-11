@@ -57,6 +57,7 @@ const round: RoundResponse = {
   roundIndex: 0,
   blockIndex: 0,
   block: 'solo',
+  practice: false,
   roundType: 'filler',
   gainAmount: 10,
   lossAmount: 250,
@@ -173,6 +174,20 @@ describe('rounds.csv message counts', () => {
     expect(rows).toHaveLength(3)
     expect(countColumns(rows[1])).toEqual(['2', '1'])
     expect(countColumns(rows[2])).toEqual(['1', '0'])
+  })
+
+  it("gives practice rounds no messages, even with a real round of the same roundIndex", async () => {
+    const { dir } = await createSession(dataDir, session)
+    await appendRound(dir, { ...round, practice: true, blockIndex: -1 })
+    await appendRound(dir, round)
+    await appendMessage(dir, message('how many?'))
+    await finishSession(dir)
+
+    const rows = csvRows(await readFile(join(dir, 'rounds.csv'), 'utf8'))
+    expect(countColumns(rows[1])).toEqual(['0', '0'])
+    expect(countColumns(rows[2])).toEqual(['1', '0'])
+    expect(rows[1].split(',')[4]).toBe('true') // the practice column
+    expect(rows[2].split(',')[4]).toBe('false')
   })
 
   it('writes zeros when the participant never chatted', async () => {

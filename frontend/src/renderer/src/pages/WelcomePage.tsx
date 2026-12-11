@@ -126,6 +126,9 @@ function FifthPage(): JSX.Element {
           <li>
             If this happens the round ends with your win, and no points will be deducted.
           </li>
+          <li>
+            The game will start with two practice rounds to learn the task.
+          </li>
         </ul>
       </div>
       <div className='welcome-split-image'>

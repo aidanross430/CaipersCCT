@@ -19,6 +19,7 @@ const config: RoundConfig = {
 // The design fields a RoundResponse copies from its round's config
 const design = (roundIndex: number): Omit<RoundResponse, 'block' | 'flips' | 'endReason' | 'actualLossFlip' | 'gainCardsFlipped' | 'trialScore' | 'roundScore'> => ({
   roundIndex,
+  practice: false,
   blockIndex: config.blockIndex,
   roundType: config.roundType,
   gainAmount: config.gainAmount,
